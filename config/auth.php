@@ -1,7 +1,7 @@
 <?php
 
-use App\Core\Model\User;
 use App\Module\Admin\Domain\Model\Admin;
+use App\Module\Identity\Domain\Model\User;
 
 return [
 

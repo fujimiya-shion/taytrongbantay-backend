@@ -1,8 +1,10 @@
 <?php
 
-namespace App\Core\Model;
+declare(strict_types=1);
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+namespace App\Module\Identity\Domain\Model;
+
+use App\Module\Identity\Domain\Enum\AccountStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -13,7 +15,17 @@ use Illuminate\Notifications\Notifiable;
 
 // Model không nằm trong App\Models nên phải chỉ rõ factory, Laravel không tự đoán được.
 #[UseFactory(UserFactory::class)]
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable([
+    'name',
+    'full_name',
+    'email',
+    'password',
+    'church_id',
+    'church_other',
+    'birth_date',
+    'status',
+    'email_verified_at',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -28,8 +40,10 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'birth_date' => 'date',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'status' => AccountStatus::class,
         ];
     }
 }

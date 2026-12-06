@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
-use App\Core\Model\User;
 use App\Core\Support\Criteria\QueryCriteria;
 use App\Module\Admin\Domain\Port\Out\Persistence\AdminRepositoryInterface;
+use App\Module\Identity\Domain\Model\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
