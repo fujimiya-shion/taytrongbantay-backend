@@ -6,7 +6,8 @@ namespace App\Module\Identity\Test\Feature;
 
 use App\Module\Identity\Domain\Enum\AccountStatus;
 use App\Module\Identity\Domain\Enum\AccountType;
-use App\Module\Identity\Domain\Event\AccountRegistered;
+use App\Module\Identity\Domain\Event\MentorRegistered;
+use App\Module\Identity\Domain\Event\UserRegistered;
 use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Model\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,7 +20,7 @@ class RegisterAccountTest extends TestCase
 
     public function test_youth_registration_creates_pending_user_and_dispatches_event(): void
     {
-        Event::fake([AccountRegistered::class]);
+        Event::fake([UserRegistered::class, MentorRegistered::class]);
 
         $response = $this->postJson('/api/v1/auth/register', [
             'full_name' => 'Nguyễn Thiện Nhân',
@@ -47,21 +48,20 @@ class RegisterAccountTest extends TestCase
             'status' => AccountStatus::Pending->value,
         ]);
 
-        Event::assertDispatched(AccountRegistered::class, function (AccountRegistered $event) {
-            return $event->account instanceof User
-                && $event->account->email === 'youth@example.com'
-                && $event->accountType === AccountType::Youth;
+        Event::assertDispatched(UserRegistered::class, function (UserRegistered $event) {
+            return $event->user->email === 'youth@example.com';
         });
+        Event::assertNotDispatched(MentorRegistered::class);
     }
 
-    public function test_achd_registration_creates_pending_mentor_and_dispatches_event(): void
+    public function test_mentor_registration_creates_pending_mentor_and_dispatches_event(): void
     {
-        Event::fake([AccountRegistered::class]);
+        Event::fake([UserRegistered::class, MentorRegistered::class]);
 
         $response = $this->postJson('/api/v1/auth/register', [
             'full_name' => 'Trần Minh Anh',
             'email' => 'mentor@example.com',
-            'account_type' => AccountType::Achd->value,
+            'account_type' => AccountType::Mentor->value,
             'church_id' => 2,
             'birth_date' => '20/10/1995',
             'password' => 'secret1234',
@@ -69,7 +69,7 @@ class RegisterAccountTest extends TestCase
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.account_type', 'achd')
+            ->assertJsonPath('data.account_type', 'mentor')
             ->assertJsonPath('data.status', AccountStatus::Pending->value);
 
         $this->assertDatabaseHas('mentors', [
@@ -79,11 +79,10 @@ class RegisterAccountTest extends TestCase
             'status' => AccountStatus::Pending->value,
         ]);
 
-        Event::assertDispatched(AccountRegistered::class, function (AccountRegistered $event) {
-            return $event->account instanceof Mentor
-                && $event->account->email === 'mentor@example.com'
-                && $event->accountType === AccountType::Achd;
+        Event::assertDispatched(MentorRegistered::class, function (MentorRegistered $event) {
+            return $event->mentor->email === 'mentor@example.com';
         });
+        Event::assertNotDispatched(UserRegistered::class);
     }
 
     public function test_registration_fails_when_email_exists_in_users(): void
@@ -93,7 +92,7 @@ class RegisterAccountTest extends TestCase
         $response = $this->postJson('/api/v1/auth/register', [
             'full_name' => 'Lê Văn A',
             'email' => 'dup@example.com',
-            'account_type' => AccountType::Achd->value,
+            'account_type' => AccountType::Mentor->value,
             'church_id' => 1,
             'birth_date' => '01/01/2000',
             'password' => 'secret1234',
@@ -155,7 +154,7 @@ class RegisterAccountTest extends TestCase
 
     public function test_registration_with_other_church_stores_church_other_and_null_church_id(): void
     {
-        Event::fake([AccountRegistered::class]);
+        Event::fake([UserRegistered::class]);
 
         $response = $this->postJson('/api/v1/auth/register', [
             'full_name' => 'Hoàng Văn D',

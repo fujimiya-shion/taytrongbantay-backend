@@ -7,5 +7,5 @@ namespace App\Module\Identity\Domain\Enum;
 enum AccountType: string
 {
     case Youth = 'youth';
-    case Achd = 'achd';
+    case Mentor = 'mentor';
 }
