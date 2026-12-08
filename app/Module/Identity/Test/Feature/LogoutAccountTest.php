@@ -48,4 +48,23 @@ class LogoutAccountTest extends TestCase
     {
         $this->postJson('/api/v1/auth/logout')->assertUnauthorized();
     }
+
+    public function test_expired_token_is_rejected(): void
+    {
+        config(['sanctum.expiration' => 60]);
+        $mentor = Mentor::query()->create([
+            'full_name' => 'Trần Minh Anh',
+            'email' => 'mentor@example.com',
+            'password' => 'secret1234',
+            'church_id' => 1,
+            'birth_date' => '1995-10-20',
+            'status' => AccountStatus::Active,
+        ]);
+        $token = $mentor->createToken('game')->plainTextToken;
+
+        // Token hết hạn theo sanctum.expiration (#88): phải đăng nhập lại.
+        $this->travel(61)->minutes();
+
+        $this->withToken($token)->postJson('/api/v1/auth/logout')->assertUnauthorized();
+    }
 }
