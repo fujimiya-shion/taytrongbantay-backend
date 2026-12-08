@@ -19,7 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
         MakeActionCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // API không có trang đăng nhập: chưa đăng nhập thì trả JSON 401, không redirect tới route('login')
+        // (route này không tồn tại, client thiếu header Accept: application/json sẽ bị 500).
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

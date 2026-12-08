@@ -340,7 +340,24 @@ Route::prefix('v1')->name('identity.')->group(function () {
 });
 ```
 
-Không dùng `auth:sanctum`: Sanctum chưa được cài.
+Endpoint cần đăng nhập dùng middleware `auth:sanctum` (Laravel Sanctum, token Bearer):
+
+```php
+Route::prefix('v1')->name('identity.')->group(function () {
+    Route::post('auth/login', [AuthController::class, 'login'])->name('auth.login');          // công khai
+
+    Route::middleware('auth:sanctum')->group(function () {                                     // cần token
+        Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+    });
+});
+```
+
+- **Không** gắn `auth:sanctum` cho cả `/v1`: đăng ký, đăng nhập, xác thực email phải công khai.
+- Controller lấy tài khoản bằng `$request->user()` rồi truyền vào Command; use case không gọi `Auth::` / `auth()` và không nhận `Request`.
+- Model được cấp token phải `use Laravel\Sanctum\HasApiTokens`.
+- Chưa đăng nhập, token sai, bị thu hồi hoặc hết hạn → JSON 401 (`bootstrap/app.php`), không cần tự bắt.
+- Bảng `personal_access_tokens` nằm trong migration của module Identity. Hạn token: `SANCTUM_TOKEN_EXPIRATION`; domain CORS: `FRONTEND_URL`.
+- Test: `$this->withToken($plainTextToken)->getJson(...)`; gọi `$this->app['auth']->forgetGuards()` giữa hai request dùng token khác nhau trong cùng một test.
 
 ## 9. Lỗi và response
 
