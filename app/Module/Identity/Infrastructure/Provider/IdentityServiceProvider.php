@@ -7,10 +7,16 @@ namespace App\Module\Identity\Infrastructure\Provider;
 use App\Module\Identity\Application\Strategy\MentorRegistrationStrategy;
 use App\Module\Identity\Application\Strategy\YouthRegistrationStrategy;
 use App\Module\Identity\Application\UseCase\RegisterAccountUseCase;
+use App\Module\Identity\Domain\Event\MentorRegistered;
+use App\Module\Identity\Domain\Event\UserRegistered;
+use App\Module\Identity\Domain\Port\Out\Notification\EmailVerificationNotifierInterface;
 use App\Module\Identity\Domain\Port\Out\Persistence\MentorRepositoryInterface;
 use App\Module\Identity\Domain\Port\Out\Persistence\UserRepositoryInterface;
+use App\Module\Identity\Infrastructure\Messaging\Listener\SendEmailVerificationNotification;
+use App\Module\Identity\Infrastructure\Notification\MailEmailVerificationNotifier;
 use App\Module\Identity\Infrastructure\Persistence\Implementation\MentorRepository;
 use App\Module\Identity\Infrastructure\Persistence\Implementation\UserRepository;
+use Illuminate\Support\Facades\Event;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class IdentityServiceProvider extends ModuleServiceProvider
@@ -29,6 +35,7 @@ class IdentityServiceProvider extends ModuleServiceProvider
     public array $bindings = [
         UserRepositoryInterface::class => UserRepository::class,
         MentorRepositoryInterface::class => MentorRepository::class,
+        EmailVerificationNotifierInterface::class => MailEmailVerificationNotifier::class,
     ];
 
     public function register(): void
@@ -45,5 +52,14 @@ class IdentityServiceProvider extends ModuleServiceProvider
                 $app->tagged('identity.registration.strategies'),
             );
         });
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        // Đăng ký xong thì gửi email xác thực (#98).
+        Event::listen(UserRegistered::class, SendEmailVerificationNotification::class);
+        Event::listen(MentorRegistered::class, SendEmailVerificationNotification::class);
     }
 }
