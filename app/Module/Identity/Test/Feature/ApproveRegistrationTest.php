@@ -1,0 +1,263 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Identity\Test\Feature;
+
+use App\Module\Identity\Application\Command\ApproveRegistrationCommand;
+use App\Module\Identity\Application\Output\ApproveRegistrationOutput;
+use App\Module\Identity\Application\UseCase\ApproveRegistrationUseCase;
+use App\Module\Identity\Domain\Enum\AccountStatus;
+use App\Module\Identity\Domain\Enum\AccountType;
+use App\Module\Identity\Domain\Event\RegistrationApproved;
+use App\Module\Identity\Domain\Exception\RegistrationNotPendingException;
+use App\Module\Identity\Domain\Model\Mentor;
+use App\Module\Identity\Domain\Model\User;
+use App\Module\Identity\Infrastructure\Notification\RegistrationResultNotification;
+use App\Shared\Security\PasswordHasher;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class ApproveRegistrationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Notification::fake();
+        Event::fake([RegistrationApproved::class]);
+    }
+
+    public function test_approving_a_pending_youth_activates_the_account_and_notifies(): void
+    {
+        $user = $this->pendingUser();
+
+        $account = $this->approve(AccountType::Youth, $user->id)->account;
+
+        $this->assertInstanceOf(User::class, $account);
+        $this->assertSame($user->id, $account->id);
+        $this->assertSame(AccountStatus::Active, $account->status);
+        $this->assertNotNull($account->reviewed_at);
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'status' => AccountStatus::Active->value,
+            'rejection_reason' => null,
+        ]);
+
+        Notification::assertSentTo(
+            $account,
+            RegistrationResultNotification::class,
+            fn (RegistrationResultNotification $n) => $n->approved && $n->accountType === AccountType::Youth,
+        );
+        Event::assertDispatched(RegistrationApproved::class, fn (RegistrationApproved $e) => $e->account->is($account));
+    }
+
+    public function test_approving_a_pending_mentor_keeps_the_mentor_type(): void
+    {
+        $mentor = $this->pendingMentor();
+
+        // Chọn đúng loại đã đăng ký cũng là "giữ loại": không chuyển bảng.
+        $account = $this->approve(AccountType::Mentor, $mentor->id, approveAs: AccountType::Mentor)->account;
+
+        $this->assertInstanceOf(Mentor::class, $account);
+        $this->assertSame($mentor->id, $account->id);
+        $this->assertSame(AccountStatus::Active, $account->status);
+        $this->assertDatabaseCount('mentors', 1);
+        $this->assertDatabaseCount('users', 0);
+
+        Notification::assertSentTo(
+            $account,
+            RegistrationResultNotification::class,
+            fn (RegistrationResultNotification $n) => $n->approved && $n->accountType === AccountType::Mentor,
+        );
+    }
+
+    public function test_changing_mentor_to_youth_moves_the_account_to_users(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-01 08:00:00'));
+        $mentor = $this->pendingMentor(['email_verified_at' => Carbon::parse('2026-12-01 08:05:00')]);
+        $this->travelBack();
+
+        $account = $this->approve(AccountType::Mentor, $mentor->id, approveAs: AccountType::Youth)->account;
+
+        $this->assertDatabaseMissing('mentors', ['id' => $mentor->id]);
+        $this->assertInstanceOf(User::class, $account);
+        $this->assertDatabaseHas('users', [
+            'id' => $account->id,
+            'email' => 'mentor@example.com',
+            'name' => 'Trần Thị Bình',
+            'full_name' => 'Trần Thị Bình',
+            'church_id' => null,
+            'church_other' => 'Hội thánh Tin Lành Bình Thạnh',
+            'status' => AccountStatus::Active->value,
+        ]);
+        $this->assertSame('1995-03-20', $account->birth_date->toDateString());
+        $this->assertSame('2026-12-01 08:05:00', $account->email_verified_at->toDateTimeString());
+        $this->assertSame('2026-12-01 08:00:00', $account->fresh()->created_at->toDateTimeString());
+        $this->assertNotNull($account->reviewed_at);
+        $this->assertTrue(PasswordHasher::matches('secret1234', $account->fresh()->password));
+
+        Notification::assertSentTo(
+            $account,
+            RegistrationResultNotification::class,
+            fn (RegistrationResultNotification $n) => $n->approved && $n->accountType === AccountType::Youth,
+        );
+        Notification::assertNotSentTo($mentor, RegistrationResultNotification::class);
+        Event::assertDispatched(
+            RegistrationApproved::class,
+            fn (RegistrationApproved $e) => $e->account instanceof User && $e->account->is($account),
+        );
+    }
+
+    public function test_changing_youth_to_mentor_moves_the_account_to_mentors(): void
+    {
+        $user = $this->pendingUser();
+
+        $account = $this->approve(AccountType::Youth, $user->id, approveAs: AccountType::Mentor)->account;
+
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+        $this->assertInstanceOf(Mentor::class, $account);
+        $this->assertDatabaseHas('mentors', [
+            'id' => $account->id,
+            'email' => 'youth@example.com',
+            'full_name' => 'Nguyễn Văn An',
+            'church_id' => 12,
+            'status' => AccountStatus::Active->value,
+        ]);
+        $this->assertSame('2010-05-15', $account->birth_date->toDateString());
+        $this->assertNull($account->email_verified_at);
+        $this->assertTrue(PasswordHasher::matches('secret1234', $account->fresh()->password));
+
+        Notification::assertSentTo(
+            $account,
+            RegistrationResultNotification::class,
+            fn (RegistrationResultNotification $n) => $n->approved && $n->accountType === AccountType::Mentor,
+        );
+    }
+
+    public function test_type_change_is_rolled_back_when_the_account_cannot_be_created(): void
+    {
+        $mentor = $this->pendingMentor();
+        // Bảng đích đã có email này (vd tài khoản Admin tạo tay): tạo bản ghi mới lỗi unique.
+        DB::table('users')->insert([
+            'name' => 'Existing',
+            'email' => 'mentor@example.com',
+            'password' => PasswordHasher::hash('secret1234'),
+            'status' => AccountStatus::Active->value,
+        ]);
+
+        try {
+            $this->approve(AccountType::Mentor, $mentor->id, approveAs: AccountType::Youth);
+            $this->fail('Expected a unique violation.');
+        } catch (QueryException) {
+            // Mentor bị xoá trong cùng transaction nên phải còn nguyên, vẫn chờ duyệt.
+        }
+
+        $this->assertDatabaseHas('mentors', ['id' => $mentor->id, 'status' => AccountStatus::Pending->value]);
+        Notification::assertNothingSent();
+        Event::assertNotDispatched(RegistrationApproved::class);
+    }
+
+    #[DataProvider('reviewedStatuses')]
+    public function test_only_pending_registrations_can_be_approved(AccountStatus $status): void
+    {
+        $user = $this->pendingUser(['status' => $status]);
+
+        try {
+            $this->approve(AccountType::Youth, $user->id, approveAs: AccountType::Mentor);
+            $this->fail('Expected RegistrationNotPendingException.');
+        } catch (RegistrationNotPendingException $e) {
+            $this->assertSame(422, $e->status());
+            $this->assertSame(['status' => ["The account is already {$status->value}."]], $e->errors());
+        }
+
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'status' => $status->value]);
+        $this->assertDatabaseCount('mentors', 0);
+        Notification::assertNothingSent();
+        Event::assertNotDispatched(RegistrationApproved::class);
+    }
+
+    /**
+     * @return array<string, array{AccountStatus}>
+     */
+    public static function reviewedStatuses(): array
+    {
+        return [
+            'active' => [AccountStatus::Active],
+            'rejected' => [AccountStatus::Rejected],
+            'locked' => [AccountStatus::Locked],
+        ];
+    }
+
+    public function test_unknown_account_throws_model_not_found(): void
+    {
+        $this->pendingUser();
+
+        $this->expectException(ModelNotFoundException::class);
+
+        // Id có thật ở bảng users nhưng hỏi ở bảng mentors.
+        $this->approve(AccountType::Mentor, User::query()->value('id'));
+    }
+
+    public function test_approval_email_is_queued_and_names_the_account_type(): void
+    {
+        $notification = RegistrationResultNotification::approved(AccountType::Mentor);
+        $mail = $notification->toMail($this->pendingMentor());
+
+        $this->assertInstanceOf(ShouldQueue::class, $notification);
+        $this->assertSame('Tài khoản đã được duyệt - Tay Trong Bàn Tay', $mail->subject);
+        $this->assertSame('Xin chào Trần Thị Bình,', $mail->greeting);
+        $this->assertContains('Loại tài khoản: Anh Chị Hướng Dẫn (ACHD).', $mail->introLines);
+    }
+
+    private function approve(AccountType $accountType, int $accountId, ?AccountType $approveAs = null): ApproveRegistrationOutput
+    {
+        return app(ApproveRegistrationUseCase::class)->execute(
+            new ApproveRegistrationCommand($accountType, $accountId, $approveAs),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function pendingUser(array $overrides = []): User
+    {
+        return User::factory()->create([
+            'name' => 'Nguyễn Văn An',
+            'full_name' => 'Nguyễn Văn An',
+            'email' => 'youth@example.com',
+            'church_id' => 12,
+            'birth_date' => '2010-05-15',
+            'status' => AccountStatus::Pending,
+            'email_verified_at' => null,
+            'password' => PasswordHasher::hash('secret1234'),
+            ...$overrides,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function pendingMentor(array $overrides = []): Mentor
+    {
+        return Mentor::query()->create([
+            'full_name' => 'Trần Thị Bình',
+            'email' => 'mentor@example.com',
+            'church_other' => 'Hội thánh Tin Lành Bình Thạnh',
+            'birth_date' => '1995-03-20',
+            'status' => AccountStatus::Pending,
+            'password' => PasswordHasher::hash('secret1234'),
+            ...$overrides,
+        ]);
+    }
+}

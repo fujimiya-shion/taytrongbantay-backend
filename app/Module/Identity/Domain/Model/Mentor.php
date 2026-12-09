@@ -19,6 +19,8 @@ use Illuminate\Notifications\Notifiable;
     'birth_date',
     'status',
     'email_verified_at',
+    'reviewed_at',
+    'rejection_reason',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class Mentor extends Authenticatable
@@ -37,6 +39,7 @@ class Mentor extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'status' => AccountStatus::class,
+            'reviewed_at' => 'datetime',
         ];
     }
 }
