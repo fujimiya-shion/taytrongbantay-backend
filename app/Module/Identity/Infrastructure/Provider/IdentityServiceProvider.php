@@ -7,8 +7,10 @@ namespace App\Module\Identity\Infrastructure\Provider;
 use App\Module\Identity\Application\Strategy\MentorRegistrationStrategy;
 use App\Module\Identity\Application\Strategy\YouthRegistrationStrategy;
 use App\Module\Identity\Application\UseCase\RegisterAccountUseCase;
+use App\Module\Identity\Domain\Port\Out\Notification\PasswordResetNotifierInterface;
 use App\Module\Identity\Domain\Port\Out\Persistence\MentorRepositoryInterface;
 use App\Module\Identity\Domain\Port\Out\Persistence\UserRepositoryInterface;
+use App\Module\Identity\Infrastructure\Notification\MailPasswordResetNotifier;
 use App\Module\Identity\Infrastructure\Persistence\Implementation\MentorRepository;
 use App\Module\Identity\Infrastructure\Persistence\Implementation\UserRepository;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -29,6 +31,7 @@ class IdentityServiceProvider extends ModuleServiceProvider
     public array $bindings = [
         UserRepositoryInterface::class => UserRepository::class,
         MentorRepositoryInterface::class => MentorRepository::class,
+        PasswordResetNotifierInterface::class => MailPasswordResetNotifier::class,
     ];
 
     public function register(): void

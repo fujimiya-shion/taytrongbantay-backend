@@ -1,6 +1,7 @@
 <?php
 
 use App\Module\Admin\Domain\Model\Admin;
+use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Model\User;
 
 return [
@@ -73,6 +74,11 @@ return [
             'model' => env('AUTH_MODEL', User::class),
         ],
 
+        'mentors' => [
+            'driver' => 'eloquent',
+            'model' => Mentor::class,
+        ],
+
         'admins' => [
             'driver' => 'eloquent',
             'model' => Admin::class,
@@ -106,6 +112,14 @@ return [
     'passwords' => [
         'users' => [
             'provider' => 'users',
+            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+            'expire' => 60,
+            'throttle' => 60,
+        ],
+
+        // Email là duy nhất giữa users và mentors nên hai broker dùng chung bảng token.
+        'mentors' => [
+            'provider' => 'mentors',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
             'expire' => 60,
             'throttle' => 60,
