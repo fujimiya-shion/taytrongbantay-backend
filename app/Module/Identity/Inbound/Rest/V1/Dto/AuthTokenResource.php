@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Module\Identity\Inbound\Rest\V1\Dto;
 
 use App\Module\Identity\Application\Output\LoginAccountOutput;
-use App\Module\Identity\Domain\Model\User;
+use App\Module\Identity\Application\Output\LoginMentorOutput;
+use App\Module\Identity\Application\Output\LoginUserOutput;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,12 +20,15 @@ class AuthTokenResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $account = $this->resource->account;
+        $output = $this->resource;
 
         return [
-            'token' => $this->resource->token,
+            'token' => $output->token,
             'token_type' => 'Bearer',
-            'account' => $account instanceof User ? new UserResource($account) : new MentorResource($account),
+            'account' => match (true) {
+                $output instanceof LoginUserOutput => new UserResource($output->user),
+                $output instanceof LoginMentorOutput => new MentorResource($output->mentor),
+            },
         ];
     }
 }

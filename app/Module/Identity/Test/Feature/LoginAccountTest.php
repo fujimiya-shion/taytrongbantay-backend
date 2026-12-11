@@ -20,11 +20,59 @@ class LoginAccountTest extends TestCase
 
     private const PASSWORD = 'secret1234';
 
-    public function test_login_requires_email_and_password(): void
+    public function test_login_requires_email_password_and_account_type(): void
     {
         $this->postJson('/api/v1/auth/login', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['email', 'password']);
+            ->assertJsonValidationErrors(['email', 'password', 'account_type']);
+    }
+
+    public function test_unknown_account_type_is_rejected(): void
+    {
+        $this->login('youth@example.com', self::PASSWORD, 'admin')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['account_type']);
+    }
+
+    public function test_same_email_in_both_tables_logs_into_the_requested_account_type(): void
+    {
+        // users và mentors là 2 bảng riêng: cùng email vẫn có thể tồn tại ở cả hai.
+        $user = $this->createUser('same@example.com', AccountStatus::Active);
+        $mentor = $this->createMentor('same@example.com', AccountStatus::Active);
+
+        $this->login('same@example.com', self::PASSWORD, 'youth')
+            ->assertOk()
+            ->assertJsonPath('data.account.id', $user->id)
+            ->assertJsonPath('data.account.account_type', 'youth');
+        $this->login('same@example.com', self::PASSWORD, 'mentor')
+            ->assertOk()
+            ->assertJsonPath('data.account.id', $mentor->id)
+            ->assertJsonPath('data.account.account_type', 'mentor');
+    }
+
+    public function test_wrong_account_type_is_treated_as_invalid_credentials(): void
+    {
+        $this->createMentor('mentor@example.com', AccountStatus::Active);
+
+        $this->login('mentor@example.com', self::PASSWORD, 'youth')->assertUnauthorized();
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function test_attempt_limit_and_token_name_come_from_config(): void
+    {
+        config(['identity.login.max_attempts' => 2, 'identity.login.token_name' => 'game-test']);
+        $user = $this->createUser('youth@example.com', AccountStatus::Active);
+
+        $this->login('youth@example.com', 'wrong-password')->assertUnauthorized();
+        $this->login('youth@example.com', 'wrong-password')->assertUnauthorized();
+        $this->login('youth@example.com', self::PASSWORD)->assertTooManyRequests();
+
+        $this->travel(16)->minutes();
+        $this->login('youth@example.com', self::PASSWORD)->assertOk();
+        $this->assertDatabaseHas('personal_access_tokens', [
+            'tokenable_id' => $user->id,
+            'name' => 'game-test',
+        ]);
     }
 
     public function test_active_youth_receives_token(): void
@@ -49,7 +97,7 @@ class LoginAccountTest extends TestCase
     {
         $mentor = $this->createMentor('mentor@example.com', AccountStatus::Active);
 
-        $response = $this->login('mentor@example.com', self::PASSWORD);
+        $response = $this->login('mentor@example.com', self::PASSWORD, 'mentor');
 
         $response->assertOk()
             ->assertJsonPath('data.account.email', 'mentor@example.com')
@@ -81,7 +129,7 @@ class LoginAccountTest extends TestCase
         $this->login('rejected@example.com', self::PASSWORD)
             ->assertForbidden()
             ->assertJsonPath('message', 'Your registration was rejected');
-        $this->login('locked@example.com', self::PASSWORD)
+        $this->login('locked@example.com', self::PASSWORD, 'mentor')
             ->assertForbidden()
             ->assertJsonPath('message', 'Your account is locked');
 
@@ -136,9 +184,9 @@ class LoginAccountTest extends TestCase
         $this->login('youth@example.com', self::PASSWORD)->assertOk();
     }
 
-    private function login(string $email, string $password): TestResponse
+    private function login(string $email, string $password, string $accountType = 'youth'): TestResponse
     {
-        return $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => $password]);
+        return $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => $password, 'account_type' => $accountType]);
     }
 
     private function createUser(string $email, AccountStatus $status): User

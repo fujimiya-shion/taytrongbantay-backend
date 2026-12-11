@@ -11,6 +11,8 @@ use App\Module\Identity\Application\Output\RegisterUserOutput;
 use App\Module\Identity\Application\UseCase\LoginAccountUseCase;
 use App\Module\Identity\Application\UseCase\LogoutAccountUseCase;
 use App\Module\Identity\Application\UseCase\RegisterAccountUseCase;
+use App\Module\Identity\Domain\Enum\AccountType;
+use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Inbound\Rest\V1\Dto\AuthTokenResource;
 use App\Module\Identity\Inbound\Rest\V1\Dto\LoginAccountRequest;
 use App\Module\Identity\Inbound\Rest\V1\Dto\MentorResource;
@@ -18,6 +20,7 @@ use App\Module\Identity\Inbound\Rest\V1\Dto\RegisterAccountRequest;
 use App\Module\Identity\Inbound\Rest\V1\Dto\UserResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends ApiController
 {
@@ -42,8 +45,15 @@ class AuthController extends ApiController
 
     public function logout(Request $request, LogoutAccountUseCase $useCase): JsonResponse
     {
-        // Route nằm sau auth:sanctum nên user() luôn là User hoặc Mentor.
-        $useCase->execute(new LogoutAccountCommand($request->user()));
+        // Route nằm sau auth:sanctum nên user() luôn là User hoặc Mentor: loại tài khoản suy ra từ token, client không gửi.
+        $account = $request->user();
+        $token = $account->currentAccessToken();
+
+        $useCase->execute(new LogoutAccountCommand(
+            accountType: $account instanceof Mentor ? AccountType::Mentor : AccountType::Youth,
+            accountId: (int) $account->getKey(),
+            tokenId: $token instanceof PersonalAccessToken ? (int) $token->getKey() : null,
+        ));
 
         return $this->success(null);
     }
