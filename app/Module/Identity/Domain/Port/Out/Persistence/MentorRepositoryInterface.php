@@ -26,5 +26,6 @@ interface MentorRepositoryInterface extends ReadRepositoryInterface, WriteReposi
      * @param  array<string, mixed>  $attributes
      */
     public function createTransferred(array $attributes, CarbonInterface $registeredAt): Mentor;
+
     public function revokeTokens(int|string $id): void;
 }

@@ -41,6 +41,8 @@ final class UserRepository extends BasePersistenceRepository implements UserRepo
         $user->save();
 
         return $user;
+    }
+
     public function revokeTokens(int|string $id): void
     {
         if (! Schema::hasTable('personal_access_tokens')) {

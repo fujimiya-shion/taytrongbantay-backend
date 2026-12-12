@@ -26,5 +26,6 @@ interface UserRepositoryInterface extends ReadRepositoryInterface, WriteReposito
      * @param  array<string, mixed>  $attributes
      */
     public function createTransferred(array $attributes, CarbonInterface $registeredAt): User;
+
     public function revokeTokens(int|string $id): void;
 }

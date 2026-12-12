@@ -41,6 +41,8 @@ final class MentorRepository extends BasePersistenceRepository implements Mentor
         $mentor->save();
 
         return $mentor;
+    }
+
     public function revokeTokens(int|string $id): void
     {
         if (! Schema::hasTable('personal_access_tokens')) {
