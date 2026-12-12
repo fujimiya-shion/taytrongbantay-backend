@@ -8,6 +8,8 @@ use App\Core\Repository\BasePersistenceRepository;
 use App\Core\Support\Criteria\QueryCriteria;
 use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Port\Out\Persistence\MentorRepositoryInterface;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 final class MentorRepository extends BasePersistenceRepository implements MentorRepositoryInterface
 {
@@ -21,5 +23,17 @@ final class MentorRepository extends BasePersistenceRepository implements Mentor
         $mentor = $this->first(QueryCriteria::make()->where('email', $email));
 
         return $mentor instanceof Mentor ? $mentor : null;
+    }
+
+    public function revokeTokens(int|string $id): void
+    {
+        if (! Schema::hasTable('personal_access_tokens')) {
+            return;
+        }
+
+        DB::table('personal_access_tokens')
+            ->where('tokenable_type', $this->model->getMorphClass())
+            ->where('tokenable_id', $id)
+            ->delete();
     }
 }

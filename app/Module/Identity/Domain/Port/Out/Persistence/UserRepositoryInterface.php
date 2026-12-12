@@ -11,4 +11,6 @@ use App\Module\Identity\Domain\Model\User;
 interface UserRepositoryInterface extends ReadRepositoryInterface, WriteRepositoryInterface
 {
     public function findByEmail(string $email): ?User;
+
+    public function revokeTokens(int|string $id): void;
 }
