@@ -14,9 +14,11 @@ final class RegistrationNotPendingException extends BusinessException
 {
     public function __construct(AccountStatus $status)
     {
+        $statusLabel = __('identity::registration_review.account_statuses.'.$status->value);
+
         parent::__construct(
             message: __('identity::registration_review.errors.not_pending'),
-            errors: ['status' => [__('identity::registration_review.errors.not_pending_status', ['status' => $status->value])]],
+            errors: ['status' => [__('identity::registration_review.errors.not_pending_status', ['status' => $statusLabel])]],
         );
     }
 }

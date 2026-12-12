@@ -7,6 +7,13 @@ return [
         'mentor' => 'Anh Chị Hướng Dẫn (ACHD)',
     ],
 
+    'account_statuses' => [
+        'pending' => 'chờ duyệt',
+        'active' => 'hoạt động',
+        'rejected' => 'bị từ chối',
+        'locked' => 'bị khóa',
+    ],
+
     'greeting' => 'Xin chào :name,',
 
     'approved' => [

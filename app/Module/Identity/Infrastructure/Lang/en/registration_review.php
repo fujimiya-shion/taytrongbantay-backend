@@ -7,6 +7,13 @@ return [
         'mentor' => 'Mentor (ACHD)',
     ],
 
+    'account_statuses' => [
+        'pending' => 'pending',
+        'active' => 'active',
+        'rejected' => 'rejected',
+        'locked' => 'locked',
+    ],
+
     'greeting' => 'Hello :name,',
 
     'approved' => [

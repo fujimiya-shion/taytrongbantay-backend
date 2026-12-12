@@ -13,6 +13,7 @@ use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Port\Out\Persistence\MentorRepositoryInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Carbon;
 use RuntimeException;
 
 final class MentorReviewStrategy implements AccountReviewStrategyInterface
@@ -66,7 +67,7 @@ final class MentorReviewStrategy implements AccountReviewStrategyInterface
             'birth_date' => $source->birth_date,
             'email_verified_at' => $source->email_verified_at,
             ...$review,
-        ], $source->created_at);
+        ], $source->created_at ?? Carbon::now());
     }
 
     public function remove(Authenticatable $account): void

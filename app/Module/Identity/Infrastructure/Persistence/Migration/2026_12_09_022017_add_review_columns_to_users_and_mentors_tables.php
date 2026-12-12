@@ -20,7 +20,7 @@ return new class extends Migration
             Schema::table($tableName, function (Blueprint $table) {
                 $table->timestamp('reviewed_at')->nullable();
                 // Admin (bảng admins) đã duyệt / từ chối; xoá Admin thì để trống.
-                $table->foreignId('reviewed_by')->nullable()->constrained('admins')->nullOnDelete();
+                $table->foreignId('reviewed_by')->nullable()->index()->constrained('admins')->nullOnDelete();
                 $table->text('rejection_reason')->nullable();
             });
         }

@@ -13,6 +13,7 @@ use App\Module\Identity\Domain\Model\User;
 use App\Module\Identity\Domain\Port\Out\Persistence\UserRepositoryInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Carbon;
 use RuntimeException;
 
 final class YouthReviewStrategy implements AccountReviewStrategyInterface
@@ -68,7 +69,7 @@ final class YouthReviewStrategy implements AccountReviewStrategyInterface
             'birth_date' => $source->birth_date,
             'email_verified_at' => $source->email_verified_at,
             ...$review,
-        ], $source->created_at);
+        ], $source->created_at ?? Carbon::now());
     }
 
     public function remove(Authenticatable $account): void

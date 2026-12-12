@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Identity\Test\Feature;
 
+use App\Module\Admin\Domain\Model\Admin;
 use App\Module\Identity\Application\Command\RejectRegistrationCommand;
 use App\Module\Identity\Application\Output\RejectRegistrationOutput;
 use App\Module\Identity\Application\UseCase\RejectRegistrationUseCase;
@@ -15,6 +16,7 @@ use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Model\User;
 use App\Module\Identity\Infrastructure\Notification\RegistrationRejectedNotification;
 use App\Shared\Security\PasswordHasher;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -77,6 +79,20 @@ class RejectRegistrationTest extends TestCase
         Notification::assertSentTo($account, RegistrationRejectedNotification::class);
     }
 
+    public function test_reviewing_admin_is_stored(): void
+    {
+        $admin = Admin::query()->create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => PasswordHasher::hash('secret1234'),
+        ]);
+        $user = $this->pendingUser();
+
+        $this->reject(AccountType::Youth, $user->id, 'Thiếu thông tin.', reviewedBy: $admin->id);
+
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'reviewed_by' => $admin->id]);
+    }
+
     #[DataProvider('blankReasons')]
     public function test_reason_is_required(string $reason): void
     {
@@ -87,7 +103,9 @@ class RejectRegistrationTest extends TestCase
             $this->fail('Expected RejectionReasonRequiredException.');
         } catch (RejectionReasonRequiredException $e) {
             $this->assertSame(422, $e->status());
-            $this->assertSame(['reason' => ['The reason field is required.']], $e->errors());
+            $this->assertSame([
+                'reason' => [__('identity::registration_review.errors.reason_field_required')],
+            ], $e->errors());
         }
 
         $this->assertDatabaseHas('users', ['id' => $user->id, 'status' => AccountStatus::Pending->value, 'rejection_reason' => null]);
@@ -114,7 +132,11 @@ class RejectRegistrationTest extends TestCase
             $this->reject(AccountType::Youth, $user->id, 'Lý do bất kỳ');
             $this->fail('Expected RegistrationNotPendingException.');
         } catch (RegistrationNotPendingException $e) {
-            $this->assertSame(['status' => ["The account is already {$status->value}."]], $e->errors());
+            $this->assertSame([
+                'status' => [__('identity::registration_review.errors.not_pending_status', [
+                    'status' => __('identity::registration_review.account_statuses.'.$status->value),
+                ])],
+            ], $e->errors());
         }
 
         $this->assertDatabaseHas('users', ['id' => $user->id, 'status' => $status->value, 'rejection_reason' => null]);
@@ -140,21 +162,49 @@ class RejectRegistrationTest extends TestCase
         $this->reject(AccountType::Mentor, 999, 'Lý do bất kỳ');
     }
 
-    public function test_rejection_email_contains_the_reason(): void
+    public function test_rejection_email_is_queued_and_uses_translations(): void
     {
-        app()->setLocale('vi');
-        $mail = (new RegistrationRejectedNotification('Không tìm thấy Hội thánh đã khai.'))
-            ->toMail($this->pendingUser());
+        $notification = new RegistrationRejectedNotification('Không tìm thấy Hội thánh đã khai.');
+        $app = config('app.name');
 
-        $this->assertSame('Đăng ký chưa được duyệt - '.config('app.name'), $mail->subject);
-        $this->assertSame('Xin chào Nguyễn Văn An,', $mail->greeting);
-        $this->assertContains('Lý do: Không tìm thấy Hội thánh đã khai.', $mail->introLines);
+        app()->setLocale('vi');
+        $vi = $notification->toMail($this->pendingUser());
+
+        $this->assertInstanceOf(ShouldQueue::class, $notification);
+        $this->assertSame("Đăng ký chưa được duyệt - {$app}", $vi->subject);
+        $this->assertSame('Xin chào Nguyễn Văn An,', $vi->greeting);
+        $this->assertContains('Lý do: Không tìm thấy Hội thánh đã khai.', $vi->introLines);
+
+        app()->setLocale('en');
+        $en = $notification->toMail($this->pendingUser(['email' => 'other@example.com']));
+        $this->assertSame("Your registration was not approved - {$app}", $en->subject);
+        $this->assertContains('Reason: Không tìm thấy Hội thánh đã khai.', $en->introLines);
     }
 
-    private function reject(AccountType $accountType, int $accountId, string $reason): RejectRegistrationOutput
+    public function test_error_messages_come_from_the_language_files(): void
     {
+        // Chuỗi viết thẳng: phát hiện thiếu key hoặc sai chữ trong file ngôn ngữ.
+        app()->setLocale('en');
+        $notPending = new RegistrationNotPendingException(AccountStatus::Locked);
+        $this->assertSame('Only pending registrations can be approved or rejected', $notPending->getMessage());
+        $this->assertSame(['status' => ['The account is already locked.']], $notPending->errors());
+        $this->assertSame(['reason' => ['The reason field is required.']], (new RejectionReasonRequiredException)->errors());
+
+        app()->setLocale('vi');
+        $notPending = new RegistrationNotPendingException(AccountStatus::Active);
+        $this->assertSame('Chỉ duyệt hoặc từ chối được tài khoản đang chờ duyệt', $notPending->getMessage());
+        $this->assertSame(['status' => ['Tài khoản đang ở trạng thái hoạt động.']], $notPending->errors());
+        $this->assertSame(['reason' => ['Vui lòng nhập lý do.']], (new RejectionReasonRequiredException)->errors());
+    }
+
+    private function reject(
+        AccountType $accountType,
+        int $accountId,
+        string $reason,
+        ?int $reviewedBy = null,
+    ): RejectRegistrationOutput {
         return app(RejectRegistrationUseCase::class)->execute(
-            new RejectRegistrationCommand($accountType, $accountId, $reason),
+            new RejectRegistrationCommand($accountType, $accountId, $reason, $reviewedBy),
         );
     }
 

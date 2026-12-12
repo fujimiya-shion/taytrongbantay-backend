@@ -158,6 +158,8 @@ class ApproveRegistrationTest extends TestCase
             RegistrationApprovedNotification::class,
             fn (RegistrationApprovedNotification $n) => $n->accountType === AccountType::Mentor,
         );
+        Event::assertDispatched(MentorRegistrationApproved::class, fn (MentorRegistrationApproved $e) => $e->mentor->is($account));
+        Event::assertNotDispatched(UserRegistrationApproved::class);
     }
 
     public function test_type_change_is_refused_when_the_target_table_already_has_the_email(): void
@@ -171,7 +173,11 @@ class ApproveRegistrationTest extends TestCase
             $this->fail('Expected AccountEmailConflictException.');
         } catch (AccountEmailConflictException $e) {
             $this->assertSame(409, $e->status());
-            $this->assertSame(['email' => ['This email is already used by a Youth account.']], $e->errors());
+            $this->assertSame([
+                'email' => [__('identity::registration_review.errors.email_conflict_field', [
+                    'type' => __('identity::registration_review.account_types.youth'),
+                ])],
+            ], $e->errors());
         }
 
         // Không xoá gì: mentor còn nguyên, vẫn chờ duyệt.
@@ -179,6 +185,23 @@ class ApproveRegistrationTest extends TestCase
         $this->assertDatabaseCount('users', 1);
         Notification::assertNothingSent();
         Event::assertNotDispatched(UserRegistrationApproved::class);
+    }
+
+    public function test_email_conflict_message_comes_from_the_language_files(): void
+    {
+        // Chuỗi viết thẳng: phát hiện thiếu key hoặc sai chữ trong file ngôn ngữ.
+        app()->setLocale('en');
+        $conflict = new AccountEmailConflictException(AccountType::Youth);
+        $this->assertSame('A Youth account with this email already exists', $conflict->getMessage());
+        $this->assertSame(['email' => ['This email is already used by a Youth account.']], $conflict->errors());
+
+        app()->setLocale('vi');
+        $conflict = new AccountEmailConflictException(AccountType::Mentor);
+        $this->assertSame('Đã có tài khoản Anh Chị Hướng Dẫn (ACHD) dùng email này', $conflict->getMessage());
+        $this->assertSame(
+            ['email' => ['Email này đã được dùng cho một tài khoản Anh Chị Hướng Dẫn (ACHD).']],
+            $conflict->errors(),
+        );
     }
 
     public function test_approving_an_already_transferred_registration_again_finds_nothing(): void
@@ -208,13 +231,18 @@ class ApproveRegistrationTest extends TestCase
             $this->fail('Expected RegistrationNotPendingException.');
         } catch (RegistrationNotPendingException $e) {
             $this->assertSame(422, $e->status());
-            $this->assertSame(['status' => ["The account is already {$status->value}."]], $e->errors());
+            $this->assertSame([
+                'status' => [__('identity::registration_review.errors.not_pending_status', [
+                    'status' => __('identity::registration_review.account_statuses.'.$status->value),
+                ])],
+            ], $e->errors());
         }
 
         $this->assertDatabaseHas('users', ['id' => $user->id, 'status' => $status->value]);
         $this->assertDatabaseCount('mentors', 0);
         Notification::assertNothingSent();
         Event::assertNotDispatched(MentorRegistrationApproved::class);
+        Event::assertNotDispatched(UserRegistrationApproved::class);
     }
 
     /**
