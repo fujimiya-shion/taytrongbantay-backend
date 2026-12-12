@@ -10,6 +10,8 @@ final readonly class LoginUserOutput extends LoginAccountOutput
 {
     public function __construct(
         public User $user,
-        public string $token,
-    ) {}
+        string $token,
+    ) {
+        parent::__construct($token);
+    }
 }

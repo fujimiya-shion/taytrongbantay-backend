@@ -12,7 +12,9 @@ use App\Module\Identity\Application\UseCase\LoginAccountUseCase;
 use App\Module\Identity\Application\UseCase\LogoutAccountUseCase;
 use App\Module\Identity\Application\UseCase\RegisterAccountUseCase;
 use App\Module\Identity\Domain\Enum\AccountType;
+use App\Module\Identity\Domain\Exception\UnsupportedAccountTypeException;
 use App\Module\Identity\Domain\Model\Mentor;
+use App\Module\Identity\Domain\Model\User;
 use App\Module\Identity\Inbound\Rest\V1\Dto\AuthTokenResource;
 use App\Module\Identity\Inbound\Rest\V1\Dto\LoginAccountRequest;
 use App\Module\Identity\Inbound\Rest\V1\Dto\MentorResource;
@@ -45,12 +47,18 @@ class AuthController extends ApiController
 
     public function logout(Request $request, LogoutAccountUseCase $useCase): JsonResponse
     {
-        // Route nằm sau auth:sanctum nên user() luôn là User hoặc Mentor: loại tài khoản suy ra từ token, client không gửi.
+        // Loại tài khoản suy ra từ token, client không gửi. Model khác (vd. Admin sau này có token Sanctum)
+        // không được coi là Thiếu niên: báo lỗi thay vì đoán.
         $account = $request->user();
+        $accountType = match (true) {
+            $account instanceof User => AccountType::Youth,
+            $account instanceof Mentor => AccountType::Mentor,
+            default => throw new UnsupportedAccountTypeException($account::class),
+        };
         $token = $account->currentAccessToken();
 
         $useCase->execute(new LogoutAccountCommand(
-            accountType: $account instanceof Mentor ? AccountType::Mentor : AccountType::Youth,
+            accountType: $accountType,
             accountId: (int) $account->getKey(),
             tokenId: $token instanceof PersonalAccessToken ? (int) $token->getKey() : null,
         ));

@@ -10,6 +10,8 @@ final readonly class LoginMentorOutput extends LoginAccountOutput
 {
     public function __construct(
         public Mentor $mentor,
-        public string $token,
-    ) {}
+        string $token,
+    ) {
+        parent::__construct($token);
+    }
 }
