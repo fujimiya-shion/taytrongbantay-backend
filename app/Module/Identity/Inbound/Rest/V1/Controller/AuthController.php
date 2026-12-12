@@ -36,13 +36,13 @@ class AuthController extends ApiController
         $useCase->execute($request->toCommand());
 
         // Cùng một thông báo cho mọi trường hợp để không lộ email nào đã đăng ký.
-        return $this->success(null, 200, 'If the email is registered, a password reset link has been sent');
+        return $this->success(null, 200, __('If the email is registered, a password reset link has been sent'));
     }
 
     public function resetPassword(ResetPasswordRequest $request, ResetPasswordUseCase $useCase): JsonResponse
     {
         $useCase->execute($request->toCommand());
 
-        return $this->success(null, 200, 'Password has been reset');
+        return $this->success(null, 200, __('Password has been reset'));
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Identity\Test\Feature;
 
 use App\Module\Identity\Domain\Enum\AccountStatus;
+use App\Module\Identity\Domain\Enum\AccountType;
 use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Model\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,11 +35,16 @@ class ResetPasswordTest extends TestCase
     /**
      * @param  array<string, mixed>  $overrides
      */
-    private function reset(string $email, string $token, array $overrides = [])
-    {
+    private function reset(
+        string $email,
+        string $token,
+        AccountType $accountType = AccountType::Youth,
+        array $overrides = [],
+    ) {
         return $this->postJson('/api/v1/auth/reset-password', array_merge([
             'token' => $token,
             'email' => $email,
+            'account_type' => $accountType->value,
             'password' => self::NEW_PASSWORD,
             'password_confirmation' => self::NEW_PASSWORD,
         ], $overrides));
@@ -49,13 +55,13 @@ class ResetPasswordTest extends TestCase
         $user = User::factory()->create(['email' => 'youth@example.com', 'password' => self::OLD_PASSWORD]);
         $token = Password::broker('users')->createToken($user);
 
-        $this->reset('youth@example.com', $token)
+        $this->reset('youth@example.com', $token, AccountType::Youth)
             ->assertOk()
             ->assertJsonPath('message', 'Password has been reset');
 
         $this->assertTrue(Hash::check(self::NEW_PASSWORD, $user->fresh()->password));
         $this->assertFalse(Hash::check(self::OLD_PASSWORD, $user->fresh()->password));
-        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'youth@example.com']);
+        $this->assertDatabaseMissing('user_password_reset_tokens', ['email' => 'youth@example.com']);
     }
 
     public function test_mentor_can_set_a_new_password_with_a_valid_token(): void
@@ -63,10 +69,26 @@ class ResetPasswordTest extends TestCase
         $mentor = $this->createMentor('mentor@example.com');
         $token = Password::broker('mentors')->createToken($mentor);
 
-        $this->reset('mentor@example.com', $token)->assertOk();
+        $this->reset('mentor@example.com', $token, AccountType::Mentor)->assertOk();
 
         $this->assertTrue(Hash::check(self::NEW_PASSWORD, $mentor->fresh()->password));
-        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'mentor@example.com']);
+        $this->assertDatabaseMissing('mentor_password_reset_tokens', ['email' => 'mentor@example.com']);
+    }
+
+    public function test_same_email_resets_only_the_specified_account_type_and_tokens_are_isolated(): void
+    {
+        $user = User::factory()->create(['email' => 'shared@example.com', 'password' => self::OLD_PASSWORD]);
+        $mentor = $this->createMentor('shared@example.com');
+        $userToken = Password::broker('users')->createToken($user);
+
+        // Token của User không dùng được cho Mentor dù trùng email.
+        $this->reset('shared@example.com', $userToken, AccountType::Mentor)->assertUnprocessable();
+        $this->assertTrue(Hash::check(self::OLD_PASSWORD, $mentor->fresh()->password));
+
+        // Reset cho Youth chỉ đổi mật khẩu User, giữ nguyên mật khẩu Mentor.
+        $this->reset('shared@example.com', $userToken, AccountType::Youth)->assertOk();
+        $this->assertTrue(Hash::check(self::NEW_PASSWORD, $user->fresh()->password));
+        $this->assertTrue(Hash::check(self::OLD_PASSWORD, $mentor->fresh()->password));
     }
 
     public function test_token_can_only_be_used_once(): void
@@ -76,7 +98,7 @@ class ResetPasswordTest extends TestCase
 
         $this->reset('youth@example.com', $token)->assertOk();
 
-        $this->reset('youth@example.com', $token, [
+        $this->reset('youth@example.com', $token, AccountType::Youth, [
             'password' => 'another-password-3',
             'password_confirmation' => 'another-password-3',
         ])->assertUnprocessable()->assertJsonValidationErrors('token');
@@ -134,27 +156,27 @@ class ResetPasswordTest extends TestCase
         $mentor = $this->createMentor('mentor@example.com');
         $token = Password::broker('users')->createToken($user);
 
-        $this->reset('mentor@example.com', $token)->assertUnprocessable();
+        $this->reset('mentor@example.com', $token, AccountType::Mentor)->assertUnprocessable();
 
         $this->assertTrue(Hash::check(self::OLD_PASSWORD, $mentor->fresh()->password));
     }
 
-    public function test_new_password_is_validated(): void
+    public function test_new_password_and_account_type_are_validated(): void
     {
         $user = User::factory()->create(['email' => 'youth@example.com', 'password' => self::OLD_PASSWORD]);
         $token = Password::broker('users')->createToken($user);
 
-        $this->reset('youth@example.com', $token, ['password' => 'short', 'password_confirmation' => 'short'])
+        $this->reset('youth@example.com', $token, AccountType::Youth, ['password' => 'short', 'password_confirmation' => 'short'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('password');
 
-        $this->reset('youth@example.com', $token, ['password_confirmation' => 'does-not-match'])
+        $this->reset('youth@example.com', $token, AccountType::Youth, ['password_confirmation' => 'does-not-match'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('password');
 
         $this->postJson('/api/v1/auth/reset-password', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['token', 'email', 'password']);
+            ->assertJsonValidationErrors(['token', 'email', 'account_type', 'password']);
 
         // Lỗi validate không làm mất token: vẫn dùng được sau khi sửa lại.
         $this->assertTrue(Hash::check(self::OLD_PASSWORD, $user->fresh()->password));

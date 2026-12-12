@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Module\Identity\Application\UseCase;
 
 use App\Module\Identity\Application\Command\ForgotPasswordCommand;
-use App\Module\Identity\Domain\Model\Mentor;
-use App\Module\Identity\Domain\Model\User;
+use App\Module\Identity\Application\Strategy\PasswordResetStrategyInterface;
+use App\Module\Identity\Domain\Enum\AccountType;
+use App\Module\Identity\Domain\Exception\UnsupportedAccountTypeException;
 use App\Module\Identity\Domain\Port\Out\Notification\PasswordResetNotifierInterface;
-use App\Module\Identity\Domain\Port\Out\Persistence\MentorRepositoryInterface;
 use App\Shared\Output\VoidOutput;
 use App\Shared\UseCase\UseCase;
 use Illuminate\Contracts\Auth\PasswordBrokerFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 
 /**
  * Yêu cầu đặt lại mật khẩu (US-02.05 #37, task #104).
@@ -19,25 +20,37 @@ use Illuminate\Contracts\Auth\PasswordBrokerFactory;
  */
 final class ForgotPasswordUseCase implements UseCase
 {
+    /**
+     * @param  iterable<PasswordResetStrategyInterface>  $strategies
+     */
     public function __construct(
-        private readonly MentorRepositoryInterface $mentors,
-        private readonly PasswordBrokerFactory $brokers,
+        private readonly iterable $strategies,
+        private readonly PasswordBrokerFactory $brokerFactory,
         private readonly PasswordResetNotifierInterface $notifier,
     ) {}
 
     public function execute(ForgotPasswordCommand $command): VoidOutput
     {
-        // Email là duy nhất giữa users và mentors. Mọi email (kể cả email không tồn tại) đều đi qua đúng
-        // một broker, nên thời gian xử lý không phân biệt được email nào đã đăng ký.
-        $broker = $this->brokers->broker(
-            $this->mentors->findByEmail($command->email) !== null ? 'mentors' : 'users',
-        );
+        $strategy = $this->resolveStrategy($command->accountType);
+        $brokerName = $strategy->brokerName();
+        $broker = $this->brokerFactory->broker($brokerName);
 
-        // Kết quả của broker (đã gửi, email không tồn tại, bị throttle 60 giây) đều được bỏ qua.
-        $broker->sendResetLink(['email' => $command->email], function (User|Mentor $account, string $token): void {
-            $this->notifier->sendResetLink($account, $token);
+        // Kết quả của broker (đã gửi, email không tồn tại, bị throttle) đều được bỏ qua.
+        $broker->sendResetLink(['email' => $command->email], function (Authenticatable $account, string $token) use ($command, $brokerName): void {
+            $this->notifier->sendResetLink($account, $token, $command->accountType, $brokerName);
         });
 
         return new VoidOutput;
+    }
+
+    private function resolveStrategy(AccountType $accountType): PasswordResetStrategyInterface
+    {
+        foreach ($this->strategies as $strategy) {
+            if ($strategy->supports($accountType)) {
+                return $strategy;
+            }
+        }
+
+        throw new UnsupportedAccountTypeException($accountType->value);
     }
 }

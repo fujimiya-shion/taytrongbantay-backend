@@ -32,11 +32,11 @@ class ResetPasswordNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Đặt lại mật khẩu - Tay Trong Bàn Tay')
-            ->greeting('Xin chào '.($notifiable->full_name ?? '').',')
-            ->line('Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn. Bấm nút bên dưới để đặt mật khẩu mới.')
-            ->action('Đặt lại mật khẩu', $this->url)
-            ->line("Link có hiệu lực trong {$this->expireMinutes} phút.")
-            ->line('Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này, mật khẩu của bạn không thay đổi.');
+            ->subject(__('Đặt lại mật khẩu - :app', ['app' => config('app.name')]))
+            ->greeting(__('Xin chào :name,', ['name' => $notifiable->full_name ?? '']))
+            ->line(__('Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn. Bấm nút bên dưới để đặt mật khẩu mới.'))
+            ->action(__('Đặt lại mật khẩu'), $this->url)
+            ->line(__('Link có hiệu lực trong :minutes phút.', ['minutes' => $this->expireMinutes]))
+            ->line(__('Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này, mật khẩu của bạn không thay đổi.'));
     }
 }

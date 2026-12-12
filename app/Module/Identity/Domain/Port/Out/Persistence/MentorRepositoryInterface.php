@@ -11,4 +11,6 @@ use App\Module\Identity\Domain\Model\Mentor;
 interface MentorRepositoryInterface extends ReadRepositoryInterface, WriteRepositoryInterface
 {
     public function findByEmail(string $email): ?Mentor;
+
+    public function revokeTokens(int|string $id): void;
 }

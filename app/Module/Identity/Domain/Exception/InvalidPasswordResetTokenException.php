@@ -14,8 +14,10 @@ final class InvalidPasswordResetTokenException extends BusinessException
 {
     public function __construct()
     {
-        parent::__construct('The password reset link is invalid or has expired', errors: [
-            'token' => ['The password reset link is invalid or has expired'],
+        $message = __('The password reset link is invalid or has expired');
+
+        parent::__construct($message, errors: [
+            'token' => [$message],
         ]);
     }
 }
