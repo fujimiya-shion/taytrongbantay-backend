@@ -565,6 +565,16 @@ SUPER_ADMIN_PASSWORD=doi-mat-khau-nay
 - `ADMIN_PATH`: đường dẫn của panel Filament. Môi trường thật nên đặt khó đoán (vd `internal-ops-0908`).
 - `SUPER_ADMIN_*`: seeder dùng để tạo tài khoản và gán role `super_admin`. Xem [Tạo tài khoản super admin](#tạo-tài-khoản-super-admin).
 
+### 8. Frontend (CORS) và token API
+
+```dotenv
+FRONTEND_URL=http://localhost:3000    # domain frontend được gọi API; nhiều domain thì ngăn cách bằng dấu phẩy
+SANCTUM_TOKEN_EXPIRATION=43200        # số phút token còn hiệu lực (43200 = 30 ngày, 0 = không hết hạn)
+```
+
+- `FRONTEND_URL`: `config/cors.php` chỉ cho trình duyệt từ các domain này gọi `/api/*`. Domain khác bị trình duyệt chặn. Môi trường thật phải ghi đúng `https://...` của frontend.
+- `SANCTUM_TOKEN_EXPIRATION`: token quá hạn bị từ chối (401), người dùng phải đăng nhập lại. Xem [API cần đăng nhập](#6-api-cần-đăng-nhập-sanctum).
+
 ## Cấu trúc dự án
 
 ```
@@ -1414,6 +1424,54 @@ final readonly class GetMyOrdersCommand extends QueryCommand
     }
 }
 ```
+
+### 6. API cần đăng nhập (Sanctum)
+
+API dùng [Laravel Sanctum](https://laravel.com/docs/sanctum#api-token-authentication) với **token Bearer** (không dùng cookie/session). Client gửi header:
+
+```
+Authorization: Bearer <token>
+Accept: application/json
+```
+
+**Gắn middleware cho route cần đăng nhập** trong `Inbound/Rest/V1/Route/api.php` của module. Chỉ gắn cho route cần, không gắn cho cả `/v1` (đăng ký, đăng nhập, xác thực email là công khai):
+
+```php
+Route::prefix('v1')->name('game.')->group(function () {
+    Route::get('rooms', [RoomController::class, 'index'])->name('rooms.index');      // công khai
+
+    Route::middleware('auth:sanctum')->group(function () {                            // cần token
+        Route::post('rooms', [RoomController::class, 'store'])->name('rooms.store');
+        Route::get('me/scores', [ScoreController::class, 'mine'])->name('me.scores');
+    });
+});
+```
+
+**Lấy tài khoản đang đăng nhập** ở controller rồi truyền vào Command. Use case không gọi `Auth::`/`auth()`:
+
+```php
+public function mine(Request $request, GetMyScoresUseCase $useCase): JsonResponse
+{
+    $output = $useCase->execute(new GetMyScoresCommand(accountId: $request->user()->id));
+
+    return $this->success($output->scores);
+}
+```
+
+**Model được cấp token** (vd `User`, `Mentor`) phải dùng trait `Laravel\Sanctum\HasApiTokens`. Cấp token: `$account->createToken('game')->plainTextToken`; thu hồi token đang dùng: `$account->currentAccessToken()->delete()`.
+
+**Lỗi**: thiếu token, token sai, đã thu hồi hoặc hết hạn → `401 {"message": "Unauthenticated."}`, kể cả khi client quên header `Accept` (cấu hình trong `bootstrap/app.php`).
+
+**Test**:
+
+```php
+$token = $user->createToken('game')->plainTextToken;
+
+$this->withToken($token)->getJson('/api/v1/me/scores')->assertOk();
+$this->getJson('/api/v1/me/scores')->assertUnauthorized();
+```
+
+Trong một test gọi nhiều request với token khác nhau thì gọi `$this->app['auth']->forgetGuards()` giữa các request, vì guard nhớ user của request trước.
 
 ## Lệnh thường dùng
 

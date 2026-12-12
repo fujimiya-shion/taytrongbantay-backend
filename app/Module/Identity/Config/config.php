@@ -3,6 +3,15 @@
 return [
     'name' => 'Identity',
 
+    // Đăng nhập web game (#102).
+    'login' => [
+        // Sai quá số lần này trong khoảng decay_seconds (theo email + loại tài khoản + IP) thì bị chặn tạm.
+        'max_attempts' => (int) env('IDENTITY_LOGIN_MAX_ATTEMPTS', 5),
+        'decay_seconds' => (int) env('IDENTITY_LOGIN_DECAY_SECONDS', 900),
+        // Tên token Sanctum cấp khi đăng nhập web game.
+        'token_name' => env('IDENTITY_LOGIN_TOKEN_NAME', 'game'),
+    ],
+
     'email_verification' => [
         // Số phút link xác thực email còn hiệu lực, mặc định 24 giờ (US-02.02 #34).
         'expire_minutes' => (int) env('EMAIL_VERIFICATION_EXPIRE_MINUTES', 60 * 24),
