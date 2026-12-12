@@ -9,6 +9,7 @@ Tài liệu cho người: `README.md`.
 - Chia module bằng `nwidart/laravel-modules`. Code nghiệp vụ **chỉ** nằm trong `app/Module/<Module>`.
 - Cấu trúc module do `config/modules.php` và stub trong `stubs/nwidart-stubs/` quyết định.
 - Team 5 người, ưu tiên code ít file, dễ đọc. Không thêm tầng trừu tượng ngoài những gì mô tả ở đây.
+- Email tài khoản **chỉ unique trong từng loại tài khoản** (`users`, `mentors`, `admins`), không unique giữa các loại: một email có thể vừa là Thiếu niên vừa là ACHD. Mọi luồng tra tài khoản theo email (đăng nhập, quên mật khẩu, gửi lại email xác thực...) phải nhận `AccountType` trong Command, không suy loại tài khoản từ email. Không dùng chung bảng lưu theo email (vd bảng token đặt lại mật khẩu) giữa các loại tài khoản.
 
 ## 2. Chạy lệnh
 

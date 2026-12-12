@@ -26,6 +26,9 @@ use Laravel\Sanctum\HasApiTokens;
     'birth_date',
     'status',
     'email_verified_at',
+    'reviewed_at',
+    'reviewed_by',
+    'rejection_reason',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -45,6 +48,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'status' => AccountStatus::class,
+            'reviewed_at' => 'datetime',
         ];
     }
 }
