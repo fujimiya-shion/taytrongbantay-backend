@@ -10,14 +10,12 @@ use App\Module\Identity\Application\Output\RegisterUserOutput;
 use App\Module\Identity\Application\UseCase\ForgotPasswordUseCase;
 use App\Module\Identity\Application\UseCase\RegisterAccountUseCase;
 use App\Module\Identity\Application\UseCase\ResendVerificationEmailUseCase;
-use App\Module\Identity\Application\UseCase\VerifyEmailUseCase;
-use App\Module\Identity\Inbound\Rest\V1\Dto\MentorResource;
-use App\Module\Identity\Inbound\Rest\V1\Dto\RegisterAccountRequest;
-use App\Module\Identity\Inbound\Rest\V1\Dto\ResendVerificationEmailRequest;
 use App\Module\Identity\Application\UseCase\ResetPasswordUseCase;
+use App\Module\Identity\Application\UseCase\VerifyEmailUseCase;
 use App\Module\Identity\Inbound\Rest\V1\Dto\ForgotPasswordRequest;
 use App\Module\Identity\Inbound\Rest\V1\Dto\MentorResource;
 use App\Module\Identity\Inbound\Rest\V1\Dto\RegisterAccountRequest;
+use App\Module\Identity\Inbound\Rest\V1\Dto\ResendVerificationEmailRequest;
 use App\Module\Identity\Inbound\Rest\V1\Dto\ResetPasswordRequest;
 use App\Module\Identity\Inbound\Rest\V1\Dto\UserResource;
 use App\Module\Identity\Inbound\Rest\V1\Dto\VerifyEmailRequest;
@@ -55,7 +53,7 @@ class AuthController extends ApiController
         // Cùng một thông báo cho mọi trường hợp để không lộ email nào đã đăng ký.
         return $this->success(null, 200, 'If the email is registered and not yet verified, a new verification link has been sent');
     }
-  
+
     public function forgotPassword(ForgotPasswordRequest $request, ForgotPasswordUseCase $useCase): JsonResponse
     {
         $useCase->execute($request->toCommand());

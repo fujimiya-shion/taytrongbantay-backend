@@ -14,6 +14,8 @@ return [
             'max_attempts' => (int) env('EMAIL_VERIFICATION_RESEND_MAX_ATTEMPTS', 3),
             'decay_seconds' => (int) env('EMAIL_VERIFICATION_RESEND_DECAY_SECONDS', 900),
         ],
+    ],
+
     'password_reset' => [
         // Trang frontend nhận link đặt lại mật khẩu: <frontend_url>?token=...&email=...
         // Để trống thì link trỏ tới <APP_URL>/reset-password.
