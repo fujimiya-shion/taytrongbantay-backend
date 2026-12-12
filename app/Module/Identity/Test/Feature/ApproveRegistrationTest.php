@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace App\Module\Identity\Test\Feature;
 
+use App\Module\Admin\Domain\Model\Admin;
 use App\Module\Identity\Application\Command\ApproveRegistrationCommand;
 use App\Module\Identity\Application\Output\ApproveRegistrationOutput;
 use App\Module\Identity\Application\UseCase\ApproveRegistrationUseCase;
 use App\Module\Identity\Domain\Enum\AccountStatus;
 use App\Module\Identity\Domain\Enum\AccountType;
-use App\Module\Identity\Domain\Event\RegistrationApproved;
+use App\Module\Identity\Domain\Event\MentorRegistrationApproved;
+use App\Module\Identity\Domain\Event\UserRegistrationApproved;
+use App\Module\Identity\Domain\Exception\AccountEmailConflictException;
 use App\Module\Identity\Domain\Exception\RegistrationNotPendingException;
 use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Model\User;
-use App\Module\Identity\Infrastructure\Notification\RegistrationResultNotification;
+use App\Module\Identity\Infrastructure\Notification\RegistrationApprovedNotification;
 use App\Shared\Security\PasswordHasher;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,7 +36,7 @@ class ApproveRegistrationTest extends TestCase
         parent::setUp();
 
         Notification::fake();
-        Event::fake([RegistrationApproved::class]);
+        Event::fake([UserRegistrationApproved::class, MentorRegistrationApproved::class]);
     }
 
     public function test_approving_a_pending_youth_activates_the_account_and_notifies(): void
@@ -56,10 +57,11 @@ class ApproveRegistrationTest extends TestCase
 
         Notification::assertSentTo(
             $account,
-            RegistrationResultNotification::class,
-            fn (RegistrationResultNotification $n) => $n->approved && $n->accountType === AccountType::Youth,
+            RegistrationApprovedNotification::class,
+            fn (RegistrationApprovedNotification $n) => $n->accountType === AccountType::Youth,
         );
-        Event::assertDispatched(RegistrationApproved::class, fn (RegistrationApproved $e) => $e->account->is($account));
+        Event::assertDispatched(UserRegistrationApproved::class, fn (UserRegistrationApproved $e) => $e->user->is($account));
+        Event::assertNotDispatched(MentorRegistrationApproved::class);
     }
 
     public function test_approving_a_pending_mentor_keeps_the_mentor_type(): void
@@ -77,9 +79,24 @@ class ApproveRegistrationTest extends TestCase
 
         Notification::assertSentTo(
             $account,
-            RegistrationResultNotification::class,
-            fn (RegistrationResultNotification $n) => $n->approved && $n->accountType === AccountType::Mentor,
+            RegistrationApprovedNotification::class,
+            fn (RegistrationApprovedNotification $n) => $n->accountType === AccountType::Mentor,
         );
+        Event::assertDispatched(MentorRegistrationApproved::class, fn (MentorRegistrationApproved $e) => $e->mentor->is($account));
+    }
+
+    public function test_reviewing_admin_is_stored(): void
+    {
+        $admin = Admin::query()->create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => PasswordHasher::hash('secret1234'),
+        ]);
+        $mentor = $this->pendingMentor();
+
+        $account = $this->approve(AccountType::Mentor, $mentor->id, approveAs: AccountType::Youth, reviewedBy: $admin->id)->account;
+
+        $this->assertDatabaseHas('users', ['id' => $account->id, 'reviewed_by' => $admin->id]);
     }
 
     public function test_changing_mentor_to_youth_moves_the_account_to_users(): void
@@ -109,14 +126,12 @@ class ApproveRegistrationTest extends TestCase
 
         Notification::assertSentTo(
             $account,
-            RegistrationResultNotification::class,
-            fn (RegistrationResultNotification $n) => $n->approved && $n->accountType === AccountType::Youth,
+            RegistrationApprovedNotification::class,
+            fn (RegistrationApprovedNotification $n) => $n->accountType === AccountType::Youth,
         );
-        Notification::assertNotSentTo($mentor, RegistrationResultNotification::class);
-        Event::assertDispatched(
-            RegistrationApproved::class,
-            fn (RegistrationApproved $e) => $e->account instanceof User && $e->account->is($account),
-        );
+        Notification::assertNotSentTo($mentor, RegistrationApprovedNotification::class);
+        Event::assertDispatched(UserRegistrationApproved::class, fn (UserRegistrationApproved $e) => $e->user->is($account));
+        Event::assertNotDispatched(MentorRegistrationApproved::class);
     }
 
     public function test_changing_youth_to_mentor_moves_the_account_to_mentors(): void
@@ -140,32 +155,47 @@ class ApproveRegistrationTest extends TestCase
 
         Notification::assertSentTo(
             $account,
-            RegistrationResultNotification::class,
-            fn (RegistrationResultNotification $n) => $n->approved && $n->accountType === AccountType::Mentor,
+            RegistrationApprovedNotification::class,
+            fn (RegistrationApprovedNotification $n) => $n->accountType === AccountType::Mentor,
         );
     }
 
-    public function test_type_change_is_rolled_back_when_the_account_cannot_be_created(): void
+    public function test_type_change_is_refused_when_the_target_table_already_has_the_email(): void
     {
         $mentor = $this->pendingMentor();
-        // Bảng đích đã có email này (vd tài khoản Admin tạo tay): tạo bản ghi mới lỗi unique.
-        DB::table('users')->insert([
-            'name' => 'Existing',
-            'email' => 'mentor@example.com',
-            'password' => PasswordHasher::hash('secret1234'),
-            'status' => AccountStatus::Active->value,
-        ]);
+        // Email chỉ unique trong từng loại (#194): người này đã có tài khoản Thiếu niên cùng email.
+        User::factory()->create(['email' => 'mentor@example.com', 'status' => AccountStatus::Active]);
 
         try {
             $this->approve(AccountType::Mentor, $mentor->id, approveAs: AccountType::Youth);
-            $this->fail('Expected a unique violation.');
-        } catch (QueryException) {
-            // Mentor bị xoá trong cùng transaction nên phải còn nguyên, vẫn chờ duyệt.
+            $this->fail('Expected AccountEmailConflictException.');
+        } catch (AccountEmailConflictException $e) {
+            $this->assertSame(409, $e->status());
+            $this->assertSame(['email' => ['This email is already used by a Youth account.']], $e->errors());
         }
 
+        // Không xoá gì: mentor còn nguyên, vẫn chờ duyệt.
         $this->assertDatabaseHas('mentors', ['id' => $mentor->id, 'status' => AccountStatus::Pending->value]);
+        $this->assertDatabaseCount('users', 1);
         Notification::assertNothingSent();
-        Event::assertNotDispatched(RegistrationApproved::class);
+        Event::assertNotDispatched(UserRegistrationApproved::class);
+    }
+
+    public function test_approving_an_already_transferred_registration_again_finds_nothing(): void
+    {
+        // Admin thứ hai bấm duyệt sau khi Admin thứ nhất đã đổi loại (bản ghi cũ đã bị xoá dưới khoá dòng).
+        $mentor = $this->pendingMentor();
+        $this->approve(AccountType::Mentor, $mentor->id, approveAs: AccountType::Youth);
+
+        try {
+            $this->approve(AccountType::Mentor, $mentor->id, approveAs: AccountType::Youth);
+            $this->fail('Expected ModelNotFoundException.');
+        } catch (ModelNotFoundException) {
+        }
+
+        $this->assertDatabaseCount('users', 1);
+        Notification::assertCount(1);
+        Event::assertDispatchedTimes(UserRegistrationApproved::class, 1);
     }
 
     #[DataProvider('reviewedStatuses')]
@@ -184,7 +214,7 @@ class ApproveRegistrationTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $user->id, 'status' => $status->value]);
         $this->assertDatabaseCount('mentors', 0);
         Notification::assertNothingSent();
-        Event::assertNotDispatched(RegistrationApproved::class);
+        Event::assertNotDispatched(MentorRegistrationApproved::class);
     }
 
     /**
@@ -209,21 +239,33 @@ class ApproveRegistrationTest extends TestCase
         $this->approve(AccountType::Mentor, User::query()->value('id'));
     }
 
-    public function test_approval_email_is_queued_and_names_the_account_type(): void
+    public function test_approval_email_is_queued_and_uses_translations(): void
     {
-        $notification = RegistrationResultNotification::approved(AccountType::Mentor);
+        $notification = new RegistrationApprovedNotification(AccountType::Mentor);
+        $app = config('app.name');
+
+        app()->setLocale('vi');
         $mail = $notification->toMail($this->pendingMentor());
 
         $this->assertInstanceOf(ShouldQueue::class, $notification);
-        $this->assertSame('Tài khoản đã được duyệt - Tay Trong Bàn Tay', $mail->subject);
+        $this->assertSame("Tài khoản đã được duyệt - {$app}", $mail->subject);
         $this->assertSame('Xin chào Trần Thị Bình,', $mail->greeting);
         $this->assertContains('Loại tài khoản: Anh Chị Hướng Dẫn (ACHD).', $mail->introLines);
+
+        app()->setLocale('en');
+        $mail = $notification->toMail($this->pendingMentor(['email' => 'other@example.com']));
+        $this->assertSame("Your account has been approved - {$app}", $mail->subject);
+        $this->assertContains('Account type: Mentor (ACHD).', $mail->introLines);
     }
 
-    private function approve(AccountType $accountType, int $accountId, ?AccountType $approveAs = null): ApproveRegistrationOutput
-    {
+    private function approve(
+        AccountType $accountType,
+        int $accountId,
+        ?AccountType $approveAs = null,
+        ?int $reviewedBy = null,
+    ): ApproveRegistrationOutput {
         return app(ApproveRegistrationUseCase::class)->execute(
-            new ApproveRegistrationCommand($accountType, $accountId, $approveAs),
+            new ApproveRegistrationCommand($accountType, $accountId, $approveAs, $reviewedBy),
         );
     }
 

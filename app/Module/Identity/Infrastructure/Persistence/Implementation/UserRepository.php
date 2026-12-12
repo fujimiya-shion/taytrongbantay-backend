@@ -24,6 +24,13 @@ final class UserRepository extends BasePersistenceRepository implements UserRepo
         return $user instanceof User ? $user : null;
     }
 
+    public function findForUpdate(int $id): ?User
+    {
+        $user = $this->model->newQuery()->whereKey($id)->lockForUpdate()->first();
+
+        return $user instanceof User ? $user : null;
+    }
+
     public function createTransferred(array $attributes, CarbonInterface $registeredAt): User
     {
         $user = new User($attributes);

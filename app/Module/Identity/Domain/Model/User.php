@@ -26,6 +26,7 @@ use Illuminate\Notifications\Notifiable;
     'status',
     'email_verified_at',
     'reviewed_at',
+    'reviewed_by',
     'rejection_reason',
 ])]
 #[Hidden(['password', 'remember_token'])]

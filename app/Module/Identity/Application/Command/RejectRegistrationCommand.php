@@ -13,5 +13,7 @@ final readonly class RejectRegistrationCommand extends BaseCommand
         public AccountType $accountType,
         public int $accountId,
         public string $reason,
+        // Id Admin (bảng admins) thực hiện từ chối.
+        public ?int $reviewedBy = null,
     ) {}
 }

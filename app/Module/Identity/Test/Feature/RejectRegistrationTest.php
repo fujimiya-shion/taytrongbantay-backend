@@ -13,7 +13,7 @@ use App\Module\Identity\Domain\Exception\RegistrationNotPendingException;
 use App\Module\Identity\Domain\Exception\RejectionReasonRequiredException;
 use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Model\User;
-use App\Module\Identity\Infrastructure\Notification\RegistrationResultNotification;
+use App\Module\Identity\Infrastructure\Notification\RegistrationRejectedNotification;
 use App\Shared\Security\PasswordHasher;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,8 +50,8 @@ class RejectRegistrationTest extends TestCase
 
         Notification::assertSentTo(
             $account,
-            RegistrationResultNotification::class,
-            fn (RegistrationResultNotification $n) => ! $n->approved && $n->reason === 'Không tìm thấy Hội thánh đã khai.',
+            RegistrationRejectedNotification::class,
+            fn (RegistrationRejectedNotification $n) => $n->reason === 'Không tìm thấy Hội thánh đã khai.',
         );
     }
 
@@ -74,7 +74,7 @@ class RejectRegistrationTest extends TestCase
             'status' => AccountStatus::Rejected->value,
             'rejection_reason' => 'Chưa xác nhận được vai trò ACHD.',
         ]);
-        Notification::assertSentTo($account, RegistrationResultNotification::class);
+        Notification::assertSentTo($account, RegistrationRejectedNotification::class);
     }
 
     #[DataProvider('blankReasons')]
@@ -142,10 +142,11 @@ class RejectRegistrationTest extends TestCase
 
     public function test_rejection_email_contains_the_reason(): void
     {
-        $mail = RegistrationResultNotification::rejected('Không tìm thấy Hội thánh đã khai.')
+        app()->setLocale('vi');
+        $mail = (new RegistrationRejectedNotification('Không tìm thấy Hội thánh đã khai.'))
             ->toMail($this->pendingUser());
 
-        $this->assertSame('Đăng ký chưa được duyệt - Tay Trong Bàn Tay', $mail->subject);
+        $this->assertSame('Đăng ký chưa được duyệt - '.config('app.name'), $mail->subject);
         $this->assertSame('Xin chào Nguyễn Văn An,', $mail->greeting);
         $this->assertContains('Lý do: Không tìm thấy Hội thánh đã khai.', $mail->introLines);
     }

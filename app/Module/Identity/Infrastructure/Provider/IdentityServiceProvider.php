@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Module\Identity\Infrastructure\Provider;
 
 use App\Module\Identity\Application\Strategy\MentorRegistrationStrategy;
+use App\Module\Identity\Application\Strategy\MentorReviewStrategy;
 use App\Module\Identity\Application\Strategy\YouthRegistrationStrategy;
+use App\Module\Identity\Application\Strategy\YouthReviewStrategy;
+use App\Module\Identity\Application\UseCase\ApproveRegistrationUseCase;
 use App\Module\Identity\Application\UseCase\RegisterAccountUseCase;
+use App\Module\Identity\Application\UseCase\RejectRegistrationUseCase;
 use App\Module\Identity\Domain\Port\Out\Notification\RegistrationResultNotifierInterface;
 use App\Module\Identity\Domain\Port\Out\Persistence\MentorRepositoryInterface;
 use App\Module\Identity\Domain\Port\Out\Persistence\UserRepositoryInterface;
@@ -46,6 +50,25 @@ class IdentityServiceProvider extends ModuleServiceProvider
         $this->app->bind(RegisterAccountUseCase::class, function ($app) {
             return new RegisterAccountUseCase(
                 $app->tagged('identity.registration.strategies'),
+            );
+        });
+
+        $this->app->tag([
+            YouthReviewStrategy::class,
+            MentorReviewStrategy::class,
+        ], 'identity.review.strategies');
+
+        $this->app->bind(ApproveRegistrationUseCase::class, function ($app) {
+            return new ApproveRegistrationUseCase(
+                $app->tagged('identity.review.strategies'),
+                $app->make(RegistrationResultNotifierInterface::class),
+            );
+        });
+
+        $this->app->bind(RejectRegistrationUseCase::class, function ($app) {
+            return new RejectRegistrationUseCase(
+                $app->tagged('identity.review.strategies'),
+                $app->make(RegistrationResultNotifierInterface::class),
             );
         });
     }

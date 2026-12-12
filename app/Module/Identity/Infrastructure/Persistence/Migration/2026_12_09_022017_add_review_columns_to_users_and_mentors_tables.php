@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Kết quả duyệt đăng ký (#100): thời điểm Admin duyệt/từ chối và lý do từ chối.
+ * Kết quả duyệt đăng ký (#100): thời điểm và Admin duyệt/từ chối, lý do từ chối.
  */
 return new class extends Migration
 {
@@ -18,8 +18,10 @@ return new class extends Migration
     {
         foreach ($this->tables as $tableName) {
             Schema::table($tableName, function (Blueprint $table) {
-                $table->timestamp('reviewed_at')->nullable()->after('status');
-                $table->text('rejection_reason')->nullable()->after('reviewed_at');
+                $table->timestamp('reviewed_at')->nullable();
+                // Admin (bảng admins) đã duyệt / từ chối; xoá Admin thì để trống.
+                $table->foreignId('reviewed_by')->nullable()->constrained('admins')->nullOnDelete();
+                $table->text('rejection_reason')->nullable();
             });
         }
     }
@@ -28,6 +30,7 @@ return new class extends Migration
     {
         foreach ($this->tables as $tableName) {
             Schema::table($tableName, function (Blueprint $table) {
+                $table->dropConstrainedForeignId('reviewed_by');
                 $table->dropColumn(['reviewed_at', 'rejection_reason']);
             });
         }

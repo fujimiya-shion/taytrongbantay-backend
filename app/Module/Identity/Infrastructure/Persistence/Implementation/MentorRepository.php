@@ -24,6 +24,13 @@ final class MentorRepository extends BasePersistenceRepository implements Mentor
         return $mentor instanceof Mentor ? $mentor : null;
     }
 
+    public function findForUpdate(int $id): ?Mentor
+    {
+        $mentor = $this->model->newQuery()->whereKey($id)->lockForUpdate()->first();
+
+        return $mentor instanceof Mentor ? $mentor : null;
+    }
+
     public function createTransferred(array $attributes, CarbonInterface $registeredAt): Mentor
     {
         $mentor = new Mentor($attributes);

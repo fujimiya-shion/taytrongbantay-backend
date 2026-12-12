@@ -14,8 +14,8 @@ final class RejectionReasonRequiredException extends BusinessException
     public function __construct()
     {
         parent::__construct(
-            message: 'A reason is required to reject a registration',
-            errors: ['reason' => ['The reason field is required.']],
+            message: __('identity::registration_review.errors.reason_required'),
+            errors: ['reason' => [__('identity::registration_review.errors.reason_field_required')]],
         );
     }
 }

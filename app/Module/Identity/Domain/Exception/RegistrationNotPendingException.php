@@ -15,8 +15,8 @@ final class RegistrationNotPendingException extends BusinessException
     public function __construct(AccountStatus $status)
     {
         parent::__construct(
-            message: 'Only pending registrations can be approved or rejected',
-            errors: ['status' => ["The account is already {$status->value}."]],
+            message: __('identity::registration_review.errors.not_pending'),
+            errors: ['status' => [__('identity::registration_review.errors.not_pending_status', ['status' => $status->value])]],
         );
     }
 }

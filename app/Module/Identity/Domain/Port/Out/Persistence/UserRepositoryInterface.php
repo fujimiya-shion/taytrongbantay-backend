@@ -14,6 +14,12 @@ interface UserRepositoryInterface extends ReadRepositoryInterface, WriteReposito
     public function findByEmail(string $email): ?User;
 
     /**
+     * Tìm theo id và khoá dòng (SELECT ... FOR UPDATE) tới hết transaction hiện tại (#100):
+     * hai Admin duyệt cùng lúc thì người sau phải chờ, rồi thấy trạng thái mới.
+     */
+    public function findForUpdate(int $id): ?User;
+
+    /**
      * Tạo tài khoản Thiếu niên từ tài khoản ACHD được Admin đổi loại khi duyệt (#100),
      * giữ nguyên ngày đăng ký (created_at) của tài khoản cũ.
      *
