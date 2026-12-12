@@ -9,6 +9,8 @@ use App\Core\Support\Criteria\QueryCriteria;
 use App\Module\Identity\Domain\Model\User;
 use App\Module\Identity\Domain\Port\Out\Persistence\UserRepositoryInterface;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 final class UserRepository extends BasePersistenceRepository implements UserRepositoryInterface
 {
@@ -39,5 +41,15 @@ final class UserRepository extends BasePersistenceRepository implements UserRepo
         $user->save();
 
         return $user;
+    public function revokeTokens(int|string $id): void
+    {
+        if (! Schema::hasTable('personal_access_tokens')) {
+            return;
+        }
+
+        DB::table('personal_access_tokens')
+            ->where('tokenable_type', $this->model->getMorphClass())
+            ->where('tokenable_id', $id)
+            ->delete();
     }
 }
