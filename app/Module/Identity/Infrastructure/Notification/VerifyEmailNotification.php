@@ -10,7 +10,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Email xác thực, gửi qua queue.
+ * Email xác thực, gửi qua queue. Nội dung lấy từ Infrastructure/Lang/{locale}/verify_email.php theo APP_LOCALE.
  */
 class VerifyEmailNotification extends Notification implements ShouldQueue
 {
@@ -32,11 +32,11 @@ class VerifyEmailNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Xác thực email - Tay Trong Bàn Tay')
-            ->greeting('Xin chào '.($notifiable->full_name ?? '').',')
-            ->line('Cảm ơn bạn đã đăng ký tài khoản Tay Trong Bàn Tay. Bấm nút bên dưới để xác thực email của bạn.')
-            ->action('Xác thực email', $this->url)
-            ->line("Link có hiệu lực trong {$this->expireHours} giờ.")
-            ->line('Nếu bạn không đăng ký tài khoản, hãy bỏ qua email này.');
+            ->subject(__('identity::verify_email.subject'))
+            ->greeting(__('identity::verify_email.greeting', ['name' => $notifiable->full_name ?? '']))
+            ->line(__('identity::verify_email.intro'))
+            ->action(__('identity::verify_email.action'), $this->url)
+            ->line(__('identity::verify_email.expires', ['hours' => $this->expireHours]))
+            ->line(__('identity::verify_email.ignore'));
     }
 }

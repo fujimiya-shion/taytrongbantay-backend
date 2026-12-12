@@ -181,7 +181,7 @@ class VerifyEmailTest extends TestCase
         Notification::fake();
         $user = $this->createUser();
 
-        app(MailEmailVerificationNotifier::class)->sendVerificationLink($user);
+        app(MailEmailVerificationNotifier::class)->sendVerificationLink(AccountType::Youth, $user);
 
         Notification::assertSentTo($user, VerifyEmailNotification::class, function (VerifyEmailNotification $notification) {
             $this->assertStringStartsWith('https://game.example.com/verify-email?url=', $notification->url);

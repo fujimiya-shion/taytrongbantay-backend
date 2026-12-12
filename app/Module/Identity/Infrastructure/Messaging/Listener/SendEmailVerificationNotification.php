@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Identity\Infrastructure\Messaging\Listener;
 
-use App\Module\Identity\Domain\Event\MentorRegistered;
-use App\Module\Identity\Domain\Event\UserRegistered;
+use App\Module\Identity\Domain\Event\AccountRegistered;
 use App\Module\Identity\Domain\Port\Out\Notification\EmailVerificationNotifierInterface;
 
 /**
@@ -17,8 +16,8 @@ class SendEmailVerificationNotification
         private readonly EmailVerificationNotifierInterface $notifier,
     ) {}
 
-    public function handle(UserRegistered|MentorRegistered $event): void
+    public function handle(AccountRegistered $event): void
     {
-        $this->notifier->sendVerificationLink($event instanceof UserRegistered ? $event->user : $event->mentor);
+        $this->notifier->sendVerificationLink($event->accountType(), $event->account());
     }
 }

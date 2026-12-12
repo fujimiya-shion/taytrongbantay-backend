@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Module\Identity\Application\UseCase;
 
 use App\Module\Identity\Application\Command\ResendVerificationEmailCommand;
+use App\Module\Identity\Application\Strategy\EmailVerificationStrategyInterface;
 use App\Module\Identity\Domain\Exception\TooManyVerificationEmailRequestsException;
-use App\Module\Identity\Domain\Port\Out\Notification\EmailVerificationNotifierInterface;
-use App\Module\Identity\Domain\Port\Out\Persistence\MentorRepositoryInterface;
-use App\Module\Identity\Domain\Port\Out\Persistence\UserRepositoryInterface;
+use App\Module\Identity\Domain\Exception\UnsupportedAccountTypeException;
 use App\Shared\Output\VoidOutput;
 use App\Shared\UseCase\UseCase;
 use Illuminate\Cache\RateLimiter;
@@ -16,37 +15,45 @@ use Illuminate\Cache\RateLimiter;
 /**
  * Gửi lại email xác thực (US-02.02 #34, task #98).
  * Luôn trả cùng một kết quả dù email có tồn tại / đã xác thực hay không, để không lộ email nào đã đăng ký.
+ * Giới hạn số lần gửi cấu hình ở identity.email_verification.resend (EMAIL_VERIFICATION_RESEND_* trong .env).
  */
 final class ResendVerificationEmailUseCase implements UseCase
 {
-    // Tối đa 3 lần gửi trong 15 phút theo email + IP, chống spam hộp thư.
-    private const MAX_ATTEMPTS = 3;
-
-    private const DECAY_SECONDS = 15 * 60;
-
+    /**
+     * @param  iterable<EmailVerificationStrategyInterface>  $strategies
+     */
     public function __construct(
-        private readonly UserRepositoryInterface $users,
-        private readonly MentorRepositoryInterface $mentors,
-        private readonly EmailVerificationNotifierInterface $notifier,
+        private readonly iterable $strategies,
         private readonly RateLimiter $limiter,
     ) {}
 
     public function execute(ResendVerificationEmailCommand $command): VoidOutput
     {
-        $throttleKey = 'identity:verify-email-resend:'.sha1(mb_strtolower($command->email).'|'.$command->ip);
+        $strategy = $this->strategyFor($command);
 
-        if ($this->limiter->tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
+        $throttleKey = 'identity:verify-email-resend:'.sha1(
+            mb_strtolower($command->email).'|'.$command->accountType->value.'|'.$command->ip
+        );
+
+        if ($this->limiter->tooManyAttempts($throttleKey, (int) config('identity.email_verification.resend.max_attempts'))) {
             throw new TooManyVerificationEmailRequestsException($this->limiter->availableIn($throttleKey));
         }
 
-        $this->limiter->hit($throttleKey, self::DECAY_SECONDS);
+        $this->limiter->hit($throttleKey, (int) config('identity.email_verification.resend.decay_seconds'));
 
-        $account = $this->users->findByEmail($command->email) ?? $this->mentors->findByEmail($command->email);
-
-        if ($account !== null && $account->email_verified_at === null) {
-            $this->notifier->sendVerificationLink($account);
-        }
+        $strategy->resend($command);
 
         return new VoidOutput;
+    }
+
+    private function strategyFor(ResendVerificationEmailCommand $command): EmailVerificationStrategyInterface
+    {
+        foreach ($this->strategies as $strategy) {
+            if ($strategy->supports($command->accountType)) {
+                return $strategy;
+            }
+        }
+
+        throw new UnsupportedAccountTypeException($command->accountType->value);
     }
 }

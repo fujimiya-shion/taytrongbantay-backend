@@ -29,11 +29,45 @@ class ResendVerificationEmailTest extends TestCase
         Notification::fake();
     }
 
-    public function test_email_is_required(): void
+    public function test_email_and_account_type_are_required(): void
     {
         $this->postJson('/api/v1/auth/email/resend', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['email']);
+            ->assertJsonValidationErrors(['email', 'account_type']);
+
+        $this->resend('youth@example.com', 'admin')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['account_type']);
+    }
+
+    public function test_same_email_in_both_tables_only_resends_to_requested_account_type(): void
+    {
+        // users và mentors là 2 bảng riêng: cùng email vẫn có thể tồn tại ở cả hai.
+        $user = User::query()->create($this->attributes('same@example.com'));
+        $mentor = Mentor::query()->create($this->attributes('same@example.com'));
+
+        $this->resend('same@example.com', 'mentor')->assertOk();
+
+        Notification::assertSentTo($mentor, VerifyEmailNotification::class);
+        Notification::assertNotSentTo($user, VerifyEmailNotification::class);
+    }
+
+    public function test_wrong_account_type_sends_nothing_with_same_response(): void
+    {
+        Mentor::query()->create($this->attributes('mentor@example.com'));
+
+        $this->resend('mentor@example.com', 'youth')->assertOk()->assertJsonPath('message', self::MESSAGE);
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_attempt_limit_comes_from_config(): void
+    {
+        config(['identity.email_verification.resend.max_attempts' => 1]);
+        User::query()->create($this->attributes('youth@example.com'));
+
+        $this->resend('youth@example.com')->assertOk();
+        $this->resend('youth@example.com')->assertTooManyRequests();
     }
 
     public function test_unverified_youth_receives_new_link(): void
@@ -49,7 +83,7 @@ class ResendVerificationEmailTest extends TestCase
     {
         $mentor = Mentor::query()->create($this->attributes('mentor@example.com'));
 
-        $this->resend('mentor@example.com')->assertOk();
+        $this->resend('mentor@example.com', 'mentor')->assertOk();
 
         Notification::assertSentTo($mentor, VerifyEmailNotification::class);
     }
@@ -113,9 +147,9 @@ class ResendVerificationEmailTest extends TestCase
         $this->resend('youth@example.com')->assertTooManyRequests();
     }
 
-    private function resend(string $email): TestResponse
+    private function resend(string $email, string $accountType = 'youth'): TestResponse
     {
-        return $this->postJson('/api/v1/auth/email/resend', ['email' => $email]);
+        return $this->postJson('/api/v1/auth/email/resend', ['email' => $email, 'account_type' => $accountType]);
     }
 
     /**
