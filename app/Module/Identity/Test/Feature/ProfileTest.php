@@ -22,6 +22,38 @@ class ProfileTest extends TestCase
         $this->putJson('/api/v1/profile/password', [])->assertUnauthorized();
     }
 
+    public function test_invalid_token_cannot_access_profile(): void
+    {
+        $this->withToken('1|invalid-token')->getJson('/api/v1/profile')->assertUnauthorized();
+    }
+
+    public function test_youth_and_mentor_with_same_id_each_see_own_profile(): void
+    {
+        $user = User::factory()->create(['email' => 'same@example.com', 'status' => AccountStatus::Active]);
+        // Sequence không reset giữa các test, nên gán id tay để hai tài khoản chắc chắn trùng id.
+        $mentor = (new Mentor)->forceFill([
+            'id' => $user->id,
+            'full_name' => 'Trần Minh Anh',
+            'email' => 'same@example.com',
+            'church_id' => 2,
+            'birth_date' => '1995-10-20',
+            'status' => AccountStatus::Active,
+            'password' => PasswordHasher::hash('secret1234'),
+        ]);
+        $mentor->save();
+
+        $this->withToken($user->createToken('test')->plainTextToken)->getJson('/api/v1/profile')
+            ->assertOk()
+            ->assertJsonPath('data.account_type', 'youth');
+
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($mentor->createToken('test')->plainTextToken)->getJson('/api/v1/profile')
+            ->assertOk()
+            ->assertJsonPath('data.account_type', 'mentor')
+            ->assertJsonPath('data.full_name', 'Trần Minh Anh');
+    }
+
     public function test_youth_can_view_own_profile(): void
     {
         $user = User::factory()->create([
@@ -32,7 +64,7 @@ class ProfileTest extends TestCase
             'status' => AccountStatus::Active,
         ]);
 
-        $response = $this->actingAs($user)->getJson('/api/v1/profile');
+        $response = $this->withToken($user->createToken('test')->plainTextToken)->getJson('/api/v1/profile');
 
         $response->assertOk()
             ->assertJsonPath('data.id', $user->id)
@@ -55,7 +87,7 @@ class ProfileTest extends TestCase
             'password' => PasswordHasher::hash('secret1234'),
         ]);
 
-        $response = $this->actingAs($mentor)->getJson('/api/v1/profile');
+        $response = $this->withToken($mentor->createToken('test')->plainTextToken)->getJson('/api/v1/profile');
 
         $response->assertOk()
             ->assertJsonPath('data.id', $mentor->id)
@@ -76,7 +108,7 @@ class ProfileTest extends TestCase
             'status' => AccountStatus::Active,
         ]);
 
-        $response = $this->actingAs($user)->putJson('/api/v1/profile', [
+        $response = $this->withToken($user->createToken('test')->plainTextToken)->putJson('/api/v1/profile', [
             'full_name' => 'Nguyễn Văn Mới',
             'email' => 'hacked@example.com',
             'church_id' => 5,
@@ -111,7 +143,7 @@ class ProfileTest extends TestCase
             'password' => PasswordHasher::hash('secret1234'),
         ]);
 
-        $response = $this->actingAs($mentor)->putJson('/api/v1/profile', [
+        $response = $this->withToken($mentor->createToken('test')->plainTextToken)->putJson('/api/v1/profile', [
             'full_name' => 'Trần Minh Mới',
             'church_id' => 99,
             'church_other' => 'Hội Thánh Tin Lành Tân Định',
@@ -135,7 +167,7 @@ class ProfileTest extends TestCase
     {
         $user = User::factory()->create(['status' => AccountStatus::Active]);
 
-        $response = $this->actingAs($user)->putJson('/api/v1/profile', [
+        $response = $this->withToken($user->createToken('test')->plainTextToken)->putJson('/api/v1/profile', [
             'full_name' => 'A',
             'birth_date' => now()->addDay()->format('d/m/Y'),
         ]);
@@ -151,7 +183,7 @@ class ProfileTest extends TestCase
             'status' => AccountStatus::Active,
         ]);
 
-        $response = $this->actingAs($user)->putJson('/api/v1/profile/password', [
+        $response = $this->withToken($user->createToken('test')->plainTextToken)->putJson('/api/v1/profile/password', [
             'current_password' => 'oldsecret123',
             'password' => 'newsecret456',
             'password_confirmation' => 'newsecret456',
@@ -175,7 +207,7 @@ class ProfileTest extends TestCase
             'password' => PasswordHasher::hash('oldsecret123'),
         ]);
 
-        $response = $this->actingAs($mentor)->putJson('/api/v1/profile/password', [
+        $response = $this->withToken($mentor->createToken('test')->plainTextToken)->putJson('/api/v1/profile/password', [
             'current_password' => 'oldsecret123',
             'password' => 'newsecret456',
             'password_confirmation' => 'newsecret456',
@@ -195,7 +227,7 @@ class ProfileTest extends TestCase
             'status' => AccountStatus::Active,
         ]);
 
-        $response = $this->actingAs($user)->putJson('/api/v1/profile/password', [
+        $response = $this->withToken($user->createToken('test')->plainTextToken)->putJson('/api/v1/profile/password', [
             'current_password' => 'wrongpassword',
             'password' => 'newsecret456',
             'password_confirmation' => 'newsecret456',
