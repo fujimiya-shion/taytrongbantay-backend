@@ -1,6 +1,7 @@
 <?php
 
 use App\Module\Admin\Domain\Model\Admin;
+use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Model\User;
 
 return [
@@ -73,6 +74,11 @@ return [
             'model' => env('AUTH_MODEL', User::class),
         ],
 
+        'mentors' => [
+            'driver' => 'eloquent',
+            'model' => Mentor::class,
+        ],
+
         'admins' => [
             'driver' => 'eloquent',
             'model' => Admin::class,
@@ -104,18 +110,26 @@ return [
     */
 
     'passwords' => [
+        // Email chỉ unique trong từng loại tài khoản (users, mentors có thể trùng), nên mỗi broker dùng bảng token riêng.
         'users' => [
             'provider' => 'users',
-            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
-            'expire' => 60,
-            'throttle' => 60,
+            'table' => env('AUTH_USER_PASSWORD_RESET_TOKEN_TABLE', 'user_password_reset_tokens'),
+            'expire' => (int) env('AUTH_PASSWORD_RESET_EXPIRE', 60),
+            'throttle' => (int) env('AUTH_PASSWORD_RESET_THROTTLE', 60),
+        ],
+
+        'mentors' => [
+            'provider' => 'mentors',
+            'table' => env('AUTH_MENTOR_PASSWORD_RESET_TOKEN_TABLE', 'mentor_password_reset_tokens'),
+            'expire' => (int) env('AUTH_PASSWORD_RESET_EXPIRE', 60),
+            'throttle' => (int) env('AUTH_PASSWORD_RESET_THROTTLE', 60),
         ],
 
         'admins' => [
             'provider' => 'admins',
             'table' => 'password_reset_tokens',
-            'expire' => 60,
-            'throttle' => 60,
+            'expire' => (int) env('AUTH_PASSWORD_RESET_EXPIRE', 60),
+            'throttle' => (int) env('AUTH_PASSWORD_RESET_THROTTLE', 60),
         ],
     ],
 

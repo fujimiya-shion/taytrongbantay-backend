@@ -9,6 +9,7 @@ Tài liệu cho người: `README.md`.
 - Chia module bằng `nwidart/laravel-modules`. Code nghiệp vụ **chỉ** nằm trong `app/Module/<Module>`.
 - Cấu trúc module do `config/modules.php` và stub trong `stubs/nwidart-stubs/` quyết định.
 - Team 5 người, ưu tiên code ít file, dễ đọc. Không thêm tầng trừu tượng ngoài những gì mô tả ở đây.
+- Email tài khoản **chỉ unique trong từng loại tài khoản** (`users`, `mentors`, `admins`), không unique giữa các loại: một email có thể vừa là Thiếu niên vừa là ACHD. Mọi luồng tra tài khoản theo email (đăng nhập, quên mật khẩu, gửi lại email xác thực...) phải nhận `AccountType` trong Command, không suy loại tài khoản từ email. Không dùng chung bảng lưu theo email (vd bảng token đặt lại mật khẩu) giữa các loại tài khoản.
 
 ## 2. Chạy lệnh
 
@@ -340,7 +341,24 @@ Route::prefix('v1')->name('identity.')->group(function () {
 });
 ```
 
-Không dùng `auth:sanctum`: Sanctum chưa được cài.
+Endpoint cần đăng nhập dùng middleware `auth:sanctum` (Laravel Sanctum, token Bearer):
+
+```php
+Route::prefix('v1')->name('identity.')->group(function () {
+    Route::post('auth/login', [AuthController::class, 'login'])->name('auth.login');          // công khai
+
+    Route::middleware('auth:sanctum')->group(function () {                                     // cần token
+        Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+    });
+});
+```
+
+- **Không** gắn `auth:sanctum` cho cả `/v1`: đăng ký, đăng nhập, xác thực email phải công khai.
+- Controller lấy tài khoản bằng `$request->user()` rồi truyền vào Command; use case không gọi `Auth::` / `auth()` và không nhận `Request`.
+- Model được cấp token phải `use Laravel\Sanctum\HasApiTokens`.
+- Chưa đăng nhập, token sai, bị thu hồi hoặc hết hạn → JSON 401 (`bootstrap/app.php`), không cần tự bắt.
+- Bảng `personal_access_tokens` nằm trong migration của module Identity. Hạn token: `SANCTUM_TOKEN_EXPIRATION`; domain CORS: `FRONTEND_URL`.
+- Test: `$this->withToken($plainTextToken)->getJson(...)`; gọi `$this->app['auth']->forgetGuards()` giữa hai request dùng token khác nhau trong cùng một test.
 
 ## 9. Lỗi và response
 

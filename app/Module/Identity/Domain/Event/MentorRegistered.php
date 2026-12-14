@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace App\Module\Identity\Domain\Event;
 
+use App\Module\Identity\Domain\Enum\AccountType;
 use App\Module\Identity\Domain\Model\Mentor;
-use Illuminate\Foundation\Events\Dispatchable;
-use Illuminate\Queue\SerializesModels;
 
-final class MentorRegistered
+final class MentorRegistered extends AccountRegistered
 {
-    use Dispatchable, SerializesModels;
-
     public function __construct(
         public readonly Mentor $mentor,
     ) {}
+
+    public function account(): Mentor
+    {
+        return $this->mentor;
+    }
+
+    public function accountType(): AccountType
+    {
+        return AccountType::Mentor;
+    }
 }

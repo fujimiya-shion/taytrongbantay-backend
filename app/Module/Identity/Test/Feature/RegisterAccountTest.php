@@ -85,14 +85,14 @@ class RegisterAccountTest extends TestCase
         Event::assertNotDispatched(UserRegistered::class);
     }
 
-    public function test_registration_fails_when_email_exists_in_users(): void
+    public function test_youth_registration_fails_when_email_exists_in_users(): void
     {
         User::factory()->create(['email' => 'dup@example.com']);
 
         $response = $this->postJson('/api/v1/auth/register', [
             'full_name' => 'Lê Văn A',
             'email' => 'dup@example.com',
-            'account_type' => AccountType::Mentor->value,
+            'account_type' => AccountType::Youth->value,
             'church_id' => 1,
             'birth_date' => '01/01/2000',
             'password' => 'secret1234',
@@ -103,10 +103,10 @@ class RegisterAccountTest extends TestCase
             ->assertJsonValidationErrors(['email'])
             ->assertJsonPath('errors.email.0', 'Email is already in use');
 
-        $this->assertDatabaseCount('mentors', 0);
+        $this->assertDatabaseCount('users', 1);
     }
 
-    public function test_registration_fails_when_email_exists_in_mentors(): void
+    public function test_mentor_registration_fails_when_email_exists_in_mentors(): void
     {
         Mentor::query()->create([
             'full_name' => 'Existing Mentor',
@@ -120,9 +120,9 @@ class RegisterAccountTest extends TestCase
         $response = $this->postJson('/api/v1/auth/register', [
             'full_name' => 'Lê Văn B',
             'email' => 'mentor-dup@example.com',
-            'account_type' => AccountType::Youth->value,
+            'account_type' => AccountType::Mentor->value,
             'church_id' => 1,
-            'birth_date' => '01/01/2005',
+            'birth_date' => '01/01/1995',
             'password' => 'secret1234',
             'password_confirmation' => 'secret1234',
         ]);
@@ -131,7 +131,52 @@ class RegisterAccountTest extends TestCase
             ->assertJsonValidationErrors(['email'])
             ->assertJsonPath('errors.email.0', 'Email is already in use');
 
-        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('mentors', 1);
+    }
+
+    public function test_email_registered_as_youth_can_register_as_mentor(): void
+    {
+        User::factory()->create(['email' => 'both@example.com']);
+
+        $response = $this->postJson('/api/v1/auth/register', [
+            'full_name' => 'Lê Văn C',
+            'email' => 'both@example.com',
+            'account_type' => AccountType::Mentor->value,
+            'church_id' => 1,
+            'birth_date' => '01/01/1995',
+            'password' => 'secret1234',
+            'password_confirmation' => 'secret1234',
+        ]);
+
+        $response->assertCreated();
+        $this->assertDatabaseHas('mentors', ['email' => 'both@example.com']);
+        $this->assertDatabaseHas('users', ['email' => 'both@example.com']);
+    }
+
+    public function test_email_registered_as_mentor_can_register_as_youth(): void
+    {
+        Mentor::query()->create([
+            'full_name' => 'Existing Mentor',
+            'email' => 'both@example.com',
+            'church_id' => 1,
+            'birth_date' => '1990-01-01',
+            'status' => AccountStatus::Pending,
+            'password' => 'secret1234',
+        ]);
+
+        $response = $this->postJson('/api/v1/auth/register', [
+            'full_name' => 'Lê Văn D',
+            'email' => 'both@example.com',
+            'account_type' => AccountType::Youth->value,
+            'church_id' => 1,
+            'birth_date' => '01/01/2008',
+            'password' => 'secret1234',
+            'password_confirmation' => 'secret1234',
+        ]);
+
+        $response->assertCreated();
+        $this->assertDatabaseHas('users', ['email' => 'both@example.com']);
+        $this->assertDatabaseHas('mentors', ['email' => 'both@example.com']);
     }
 
     public function test_registration_fails_with_future_birth_date(): void
