@@ -15,18 +15,15 @@ use App\Module\Identity\Application\UseCase\UpdateProfileUseCase;
 use App\Module\Identity\Application\Strategy\MentorAuthenticationStrategy;
 use App\Module\Identity\Application\Strategy\MentorEmailVerificationStrategy;
 use App\Module\Identity\Application\Strategy\MentorPasswordResetStrategy;
-use App\Module\Identity\Application\Strategy\MentorRegistrationStrategy;
 use App\Module\Identity\Application\Strategy\MentorReviewStrategy;
 use App\Module\Identity\Application\Strategy\YouthAuthenticationStrategy;
 use App\Module\Identity\Application\Strategy\YouthEmailVerificationStrategy;
 use App\Module\Identity\Application\Strategy\YouthPasswordResetStrategy;
-use App\Module\Identity\Application\Strategy\YouthRegistrationStrategy;
 use App\Module\Identity\Application\Strategy\YouthReviewStrategy;
 use App\Module\Identity\Application\UseCase\ApproveRegistrationUseCase;
 use App\Module\Identity\Application\UseCase\ForgotPasswordUseCase;
 use App\Module\Identity\Application\UseCase\LoginAccountUseCase;
 use App\Module\Identity\Application\UseCase\LogoutAccountUseCase;
-use App\Module\Identity\Application\UseCase\RegisterAccountUseCase;
 use App\Module\Identity\Application\UseCase\RejectRegistrationUseCase;
 use App\Module\Identity\Application\UseCase\ResendVerificationEmailUseCase;
 use App\Module\Identity\Application\UseCase\ResetPasswordUseCase;
@@ -107,8 +104,10 @@ class IdentityServiceProvider extends ModuleServiceProvider
                 $app->tagged('identity.profile.strategies'),
             );
         });
+
+        $this->app->tag([
             YouthAuthenticationStrategy::class,
-            MentorAuthenticationStrategy::class,
+            MentorAuthenticationStrategy::class
         ], 'identity.authentication.strategies');
 
         $this->app->bind(LoginAccountUseCase::class, function ($app) {
