@@ -23,7 +23,7 @@ final class ChangePasswordUseCase implements UseCase
 
     public function execute(ChangePasswordCommand $command): VoidOutput
     {
-        if (! PasswordHasher::matches($command->currentPassword, (string) $command->account->password)) {
+        if (! PasswordHasher::matches($command->currentPassword, (string) $command->account->getAuthPassword())) {
             throw new InvalidCurrentPasswordException;
         }
 

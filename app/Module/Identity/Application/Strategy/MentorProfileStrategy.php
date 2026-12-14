@@ -8,9 +8,9 @@ use App\Module\Identity\Application\Command\ChangePasswordCommand;
 use App\Module\Identity\Application\Command\UpdateProfileCommand;
 use App\Module\Identity\Application\Output\MentorProfileOutput;
 use App\Module\Identity\Domain\Model\Mentor;
-use App\Module\Identity\Domain\Model\User;
 use App\Module\Identity\Domain\Port\Out\Persistence\MentorRepositoryInterface;
 use App\Shared\Security\PasswordHasher;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 
 final class MentorProfileStrategy implements AccountProfileStrategyInterface
 {
@@ -18,12 +18,12 @@ final class MentorProfileStrategy implements AccountProfileStrategyInterface
         private readonly MentorRepositoryInterface $mentors,
     ) {}
 
-    public function supports(User|Mentor $account): bool
+    public function supports(Authenticatable $account): bool
     {
         return $account instanceof Mentor;
     }
 
-    public function getProfile(User|Mentor $account): MentorProfileOutput
+    public function getProfile(Authenticatable $account): MentorProfileOutput
     {
         /** @var Mentor $mentor */
         $mentor = $this->mentors->findById($account->getKey());

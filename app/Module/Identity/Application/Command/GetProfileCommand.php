@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Module\Identity\Application\Command;
 
-use App\Module\Identity\Domain\Model\Mentor;
-use App\Module\Identity\Domain\Model\User;
 use App\Shared\Command\BaseCommand;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 
 final readonly class GetProfileCommand extends BaseCommand
 {
     public function __construct(
-        public User|Mentor $account,
+        public Authenticatable $account,
     ) {}
 }

@@ -10,9 +10,11 @@ final class InvalidCurrentPasswordException extends BusinessException
 {
     public function __construct()
     {
+        $message = __('The current password is incorrect');
+
         parent::__construct(
-            message: 'The current password is incorrect',
-            errors: ['current_password' => ['The current password is incorrect']],
+            message: $message,
+            errors: ['current_password' => [$message]],
         );
     }
 }

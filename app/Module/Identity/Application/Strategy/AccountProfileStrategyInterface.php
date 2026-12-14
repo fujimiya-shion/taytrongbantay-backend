@@ -7,14 +7,13 @@ namespace App\Module\Identity\Application\Strategy;
 use App\Module\Identity\Application\Command\ChangePasswordCommand;
 use App\Module\Identity\Application\Command\UpdateProfileCommand;
 use App\Module\Identity\Application\Output\ProfileOutput;
-use App\Module\Identity\Domain\Model\Mentor;
-use App\Module\Identity\Domain\Model\User;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 
 interface AccountProfileStrategyInterface
 {
-    public function supports(User|Mentor $account): bool;
+    public function supports(Authenticatable $account): bool;
 
-    public function getProfile(User|Mentor $account): ProfileOutput;
+    public function getProfile(Authenticatable $account): ProfileOutput;
 
     public function updateProfile(UpdateProfileCommand $command): ProfileOutput;
 

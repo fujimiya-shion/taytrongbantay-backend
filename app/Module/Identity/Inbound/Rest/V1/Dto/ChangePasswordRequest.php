@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace App\Module\Identity\Inbound\Rest\V1\Dto;
 
 use App\Module\Identity\Application\Command\ChangePasswordCommand;
-use App\Module\Identity\Domain\Model\Mentor;
-use App\Module\Identity\Domain\Model\User;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ChangePasswordRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() instanceof User || $this->user() instanceof Mentor;
+        return $this->user() instanceof Authenticatable;
     }
 
     /**
@@ -29,7 +28,7 @@ class ChangePasswordRequest extends FormRequest
 
     public function toCommand(): ChangePasswordCommand
     {
-        /** @var User|Mentor $account */
+        /** @var Authenticatable $account */
         $account = $this->user();
         $validated = $this->validated();
 

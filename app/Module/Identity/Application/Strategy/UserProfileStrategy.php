@@ -7,10 +7,10 @@ namespace App\Module\Identity\Application\Strategy;
 use App\Module\Identity\Application\Command\ChangePasswordCommand;
 use App\Module\Identity\Application\Command\UpdateProfileCommand;
 use App\Module\Identity\Application\Output\UserProfileOutput;
-use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Model\User;
 use App\Module\Identity\Domain\Port\Out\Persistence\UserRepositoryInterface;
 use App\Shared\Security\PasswordHasher;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 
 final class UserProfileStrategy implements AccountProfileStrategyInterface
 {
@@ -18,12 +18,12 @@ final class UserProfileStrategy implements AccountProfileStrategyInterface
         private readonly UserRepositoryInterface $users,
     ) {}
 
-    public function supports(User|Mentor $account): bool
+    public function supports(Authenticatable $account): bool
     {
         return $account instanceof User;
     }
 
-    public function getProfile(User|Mentor $account): UserProfileOutput
+    public function getProfile(Authenticatable $account): UserProfileOutput
     {
         /** @var User $user */
         $user = $this->users->findById($account->getKey());

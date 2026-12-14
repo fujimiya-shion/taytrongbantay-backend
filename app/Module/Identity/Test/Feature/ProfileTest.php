@@ -19,7 +19,7 @@ class ProfileTest extends TestCase
     {
         $this->getJson('/api/v1/profile')->assertUnauthorized();
         $this->putJson('/api/v1/profile', [])->assertUnauthorized();
-        $this->putJson('/api/v1/profile/password', [])->assertUnauthorized();
+        $this->putJson('/api/v1/auth/change-password', [])->assertUnauthorized();
     }
 
     public function test_invalid_token_cannot_access_profile(): void
@@ -183,7 +183,7 @@ class ProfileTest extends TestCase
             'status' => AccountStatus::Active,
         ]);
 
-        $response = $this->withToken($user->createToken('test')->plainTextToken)->putJson('/api/v1/profile/password', [
+        $response = $this->withToken($user->createToken('test')->plainTextToken)->putJson('/api/v1/auth/change-password', [
             'current_password' => 'oldsecret123',
             'password' => 'newsecret456',
             'password_confirmation' => 'newsecret456',
@@ -207,7 +207,7 @@ class ProfileTest extends TestCase
             'password' => PasswordHasher::hash('oldsecret123'),
         ]);
 
-        $response = $this->withToken($mentor->createToken('test')->plainTextToken)->putJson('/api/v1/profile/password', [
+        $response = $this->withToken($mentor->createToken('test')->plainTextToken)->putJson('/api/v1/auth/change-password', [
             'current_password' => 'oldsecret123',
             'password' => 'newsecret456',
             'password_confirmation' => 'newsecret456',
@@ -227,7 +227,7 @@ class ProfileTest extends TestCase
             'status' => AccountStatus::Active,
         ]);
 
-        $response = $this->withToken($user->createToken('test')->plainTextToken)->putJson('/api/v1/profile/password', [
+        $response = $this->withToken($user->createToken('test')->plainTextToken)->putJson('/api/v1/auth/change-password', [
             'current_password' => 'wrongpassword',
             'password' => 'newsecret456',
             'password_confirmation' => 'newsecret456',
