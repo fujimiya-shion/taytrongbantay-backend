@@ -8,6 +8,7 @@ use App\Core\Http\Controller\ApiController;
 use App\Module\Identity\Application\Command\LogoutAccountCommand;
 use App\Module\Identity\Application\Output\RegisterMentorOutput;
 use App\Module\Identity\Application\Output\RegisterUserOutput;
+use App\Module\Identity\Application\UseCase\ChangePasswordUseCase;
 use App\Module\Identity\Application\UseCase\ForgotPasswordUseCase;
 use App\Module\Identity\Application\UseCase\LoginAccountUseCase;
 use App\Module\Identity\Application\UseCase\LogoutAccountUseCase;
@@ -20,6 +21,7 @@ use App\Module\Identity\Domain\Exception\UnsupportedAccountTypeException;
 use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Model\User;
 use App\Module\Identity\Inbound\Rest\V1\Dto\AuthTokenResource;
+use App\Module\Identity\Inbound\Rest\V1\Dto\ChangePasswordRequest;
 use App\Module\Identity\Inbound\Rest\V1\Dto\ForgotPasswordRequest;
 use App\Module\Identity\Inbound\Rest\V1\Dto\LoginAccountRequest;
 use App\Module\Identity\Inbound\Rest\V1\Dto\MentorResource;
@@ -106,5 +108,12 @@ class AuthController extends ApiController
         $useCase->execute($request->toCommand());
 
         return $this->success(null, 200, __('Password has been reset'));
+    }
+
+    public function changePassword(ChangePasswordRequest $request, ChangePasswordUseCase $useCase): JsonResponse
+    {
+        $useCase->execute($request->toCommand());
+
+        return $this->success(null, 200, __('Password changed'));
     }
 }

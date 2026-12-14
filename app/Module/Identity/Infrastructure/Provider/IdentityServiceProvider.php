@@ -4,21 +4,26 @@ declare(strict_types=1);
 
 namespace App\Module\Identity\Infrastructure\Provider;
 
+use App\Module\Identity\Application\Strategy\MentorProfileStrategy;
+use App\Module\Identity\Application\Strategy\MentorRegistrationStrategy;
+use App\Module\Identity\Application\Strategy\UserProfileStrategy;
+use App\Module\Identity\Application\Strategy\YouthRegistrationStrategy;
+use App\Module\Identity\Application\UseCase\ChangePasswordUseCase;
+use App\Module\Identity\Application\UseCase\GetProfileUseCase;
+use App\Module\Identity\Application\UseCase\RegisterAccountUseCase;
+use App\Module\Identity\Application\UseCase\UpdateProfileUseCase;
 use App\Module\Identity\Application\Strategy\MentorAuthenticationStrategy;
 use App\Module\Identity\Application\Strategy\MentorEmailVerificationStrategy;
 use App\Module\Identity\Application\Strategy\MentorPasswordResetStrategy;
-use App\Module\Identity\Application\Strategy\MentorRegistrationStrategy;
 use App\Module\Identity\Application\Strategy\MentorReviewStrategy;
 use App\Module\Identity\Application\Strategy\YouthAuthenticationStrategy;
 use App\Module\Identity\Application\Strategy\YouthEmailVerificationStrategy;
 use App\Module\Identity\Application\Strategy\YouthPasswordResetStrategy;
-use App\Module\Identity\Application\Strategy\YouthRegistrationStrategy;
 use App\Module\Identity\Application\Strategy\YouthReviewStrategy;
 use App\Module\Identity\Application\UseCase\ApproveRegistrationUseCase;
 use App\Module\Identity\Application\UseCase\ForgotPasswordUseCase;
 use App\Module\Identity\Application\UseCase\LoginAccountUseCase;
 use App\Module\Identity\Application\UseCase\LogoutAccountUseCase;
-use App\Module\Identity\Application\UseCase\RegisterAccountUseCase;
 use App\Module\Identity\Application\UseCase\RejectRegistrationUseCase;
 use App\Module\Identity\Application\UseCase\ResendVerificationEmailUseCase;
 use App\Module\Identity\Application\UseCase\ResetPasswordUseCase;
@@ -78,8 +83,31 @@ class IdentityServiceProvider extends ModuleServiceProvider
         });
 
         $this->app->tag([
+            UserProfileStrategy::class,
+            MentorProfileStrategy::class,
+        ], 'identity.profile.strategies');
+
+        $this->app->bind(GetProfileUseCase::class, function ($app) {
+            return new GetProfileUseCase(
+                $app->tagged('identity.profile.strategies'),
+            );
+        });
+
+        $this->app->bind(UpdateProfileUseCase::class, function ($app) {
+            return new UpdateProfileUseCase(
+                $app->tagged('identity.profile.strategies'),
+            );
+        });
+
+        $this->app->bind(ChangePasswordUseCase::class, function ($app) {
+            return new ChangePasswordUseCase(
+                $app->tagged('identity.profile.strategies'),
+            );
+        });
+
+        $this->app->tag([
             YouthAuthenticationStrategy::class,
-            MentorAuthenticationStrategy::class,
+            MentorAuthenticationStrategy::class
         ], 'identity.authentication.strategies');
 
         $this->app->bind(LoginAccountUseCase::class, function ($app) {
