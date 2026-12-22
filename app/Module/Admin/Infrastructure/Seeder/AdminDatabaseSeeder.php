@@ -9,16 +9,11 @@ use App\Module\Admin\Domain\Model\Admin;
 use App\Module\Admin\Domain\Port\Out\Persistence\AdminRepositoryInterface;
 use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Artisan;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 class AdminDatabaseSeeder extends Seeder
 {
-    /** Guard của panel Filament (FilamentAdminPanelProvider::authGuard). */
-    private const GUARD = 'admin';
-
     /**
      * Run the database seeds.
      */
@@ -44,30 +39,19 @@ class AdminDatabaseSeeder extends Seeder
 
     /**
      * Làm thay `shield:generate` + `shield:super-admin`, để chỉ cần `db:seed` là đăng nhập được:
-     *  1. sinh permission cho mọi Resource/Page/Widget của panel (chỉ permission, không sinh file Policy);
-     *  2. tạo role super_admin (guard admin) nếu chưa có, gán TẤT CẢ permission của guard admin;
-     *  3. gán role cho tài khoản.
-     *
-     * config/filament-shield.php đặt define_via_gate = false, nên super_admin chỉ có quyền
-     * qua permission được gán thật (không có Gate::before bỏ qua mọi kiểm tra).
+     * AdminRoleSeeder sinh permission + đồng bộ role super_admin (và tạo role khởi tạo nếu chưa có), rồi gán super_admin cho tài khoản.
      * Không có role thì Admin::canAccessPanel() trả false, Filament báo sai mật khẩu.
      * Chạy lại seeder nhiều lần vẫn an toàn.
      */
     private function assignSuperAdminRole(Admin $admin): void
     {
-        Artisan::call('shield:generate', [
-            '--all' => true,
-            '--option' => 'permissions',
-            '--panel' => self::GUARD,
-        ]);
+        $this->call(AdminRoleSeeder::class);
 
-        $role = Role::findOrCreate(Utils::getSuperAdminName(), self::GUARD);
-        $role->syncPermissions(Permission::query()->where('guard_name', self::GUARD)->get());
-
+        $role = Role::findByName(Utils::getSuperAdminName(), 'admin');
         $admin->assignRole($role);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $this->command->info("Assigned role [{$role->name}] with {$role->permissions()->count()} permissions to admin #{$admin->id}");
+        $this->command?->info("Assigned role [{$role->name}] with {$role->permissions()->count()} permissions to admin #{$admin->id}");
     }
 }

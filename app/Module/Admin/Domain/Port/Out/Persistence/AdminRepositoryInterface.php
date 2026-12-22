@@ -22,4 +22,26 @@ interface AdminRepositoryInterface extends ReadRepositoryInterface, WriteReposit
      * @param  array<string, mixed>  $attributes
      */
     public function upsertByEmail(string $email, array $attributes): Admin;
+
+    /**
+     * Thay toàn bộ role (guard admin) của tài khoản.
+     *
+     * @param  list<string>  $roles  Tên role
+     */
+    public function syncRoles(Admin $admin, array $roles): void;
+
+    /**
+     * Permission (guard admin) của từng role.
+     *
+     * @param  list<string>  $roles  Tên role
+     * @return array<string, list<string>> Tên role => tên permission
+     */
+    public function permissionNamesByRole(array $roles): array;
+
+    /**
+     * Mọi permission của tài khoản (qua role và gán trực tiếp).
+     *
+     * @return list<string>
+     */
+    public function permissionNamesOf(Admin $admin): array;
 }

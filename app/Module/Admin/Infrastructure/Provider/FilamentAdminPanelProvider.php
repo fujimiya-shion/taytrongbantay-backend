@@ -7,6 +7,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -35,12 +36,18 @@ class FilamentAdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Amber,
             ])
-            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
+            // Resource Filament nằm trong module (Inbound/Filament/Resource), không dùng app/Filament.
+            ->discoverResources(in: module_path('Admin', 'Inbound/Filament/Resource'), for: 'App\Module\Admin\Inbound\Filament\Resource')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             // Màn Filament của từng module nằm trong Inbound/Filament của module đó.
             ->discoverPages(in: app_path('Module/Identity/Inbound/Filament/Page'), for: 'App\Module\Identity\Inbound\Filament\Page')
             ->pages([
                 Dashboard::class,
+            ])
+            // Thứ tự nhóm menu; nhóm phân quyền luôn ở cuối.
+            ->navigationGroups([
+                NavigationGroup::make(fn (): string => __('admin::navigation.groups.accounts')),
+                NavigationGroup::make(fn (): string => __('admin::navigation.groups.access_control')),
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
@@ -48,7 +55,8 @@ class FilamentAdminPanelProvider extends PanelProvider
                 FilamentInfoWidget::class,
             ])
             ->plugins([
-                FilamentShieldPlugin::make(),
+                FilamentShieldPlugin::make()
+                    ->navigationGroup(fn (): string => __('admin::navigation.groups.access_control')),
             ])
             ->middleware([
                 EncryptCookies::class,
