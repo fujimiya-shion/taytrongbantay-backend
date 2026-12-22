@@ -25,6 +25,7 @@ class FilamentAdminPanelProvider extends PanelProvider
     public function panel(Panel $panel): Panel
     {
         $adminPath = config('admin.path');
+
         return $panel
             ->default()
             ->id('admin')
@@ -36,6 +37,8 @@ class FilamentAdminPanelProvider extends PanelProvider
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            // Màn Filament của từng module nằm trong Inbound/Filament của module đó.
+            ->discoverPages(in: app_path('Module/Identity/Inbound/Filament/Page'), for: 'App\Module\Identity\Inbound\Filament\Page')
             ->pages([
                 Dashboard::class,
             ])
