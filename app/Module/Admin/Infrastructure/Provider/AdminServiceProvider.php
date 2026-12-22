@@ -2,7 +2,9 @@
 
 namespace App\Module\Admin\Infrastructure\Provider;
 
+use App\Module\Admin\Application\Policy\AdminPolicy;
 use App\Module\Admin\Application\Policy\RolePolicy;
+use App\Module\Admin\Domain\Model\Admin;
 use App\Module\Admin\Domain\Port\Out\Persistence\AdminRepositoryInterface;
 use App\Module\Admin\Infrastructure\Persistence\Implementation\AdminRepository;
 use Gate;
@@ -53,7 +55,8 @@ class AdminServiceProvider extends ModuleServiceProvider
     //     $schedule->command('inspire')->hourly();
     // }
 
-    public function register(): void {
+    public function register(): void
+    {
         $this->mergeConfigFrom(module_path($this->name, 'Config/config.php'), $this->nameLower);
         parent::register();
     }
@@ -63,5 +66,6 @@ class AdminServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(Admin::class, AdminPolicy::class);
     }
 }

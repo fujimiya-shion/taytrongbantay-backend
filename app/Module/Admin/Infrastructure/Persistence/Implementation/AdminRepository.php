@@ -35,6 +35,11 @@ class AdminRepository extends BasePersistenceRepository implements AdminReposito
             ?? throw new UnexpectedValueException("Cannot upsert admin [{$email}]");
     }
 
+    public function syncRoles(Admin $admin, array $roles): void
+    {
+        $admin->syncRoles($roles);
+    }
+
     /**
      * Base trả ?Model; thu hẹp về ?Admin để nơi gọi có kiểu chính xác.
      */

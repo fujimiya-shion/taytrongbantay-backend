@@ -35,7 +35,8 @@ class FilamentAdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Amber,
             ])
-            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
+            // Resource Filament nằm trong module (Inbound/Filament/Resource), không dùng app/Filament.
+            ->discoverResources(in: module_path('Admin', 'Inbound/Filament/Resource'), for: 'App\Module\Admin\Inbound\Filament\Resource')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             // Màn Filament của từng module nằm trong Inbound/Filament của module đó.
             ->discoverPages(in: app_path('Module/Identity/Inbound/Filament/Page'), for: 'App\Module\Identity\Inbound\Filament\Page')
