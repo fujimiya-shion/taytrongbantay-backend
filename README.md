@@ -4,6 +4,7 @@ Backend Laravel gồm hai phần:
 
 - **REST API** cho client, dưới `/api/v1/...`, chia theo **module** và tổ chức code theo 4 tầng `Domain / Application / Inbound / Infrastructure`.
 - **Trang quản trị Filament** cho nội bộ, dưới `/${ADMIN_PATH}` (mặc định `/admin`), phân quyền bằng Filament Shield.
+- **Panel Filament của ACHD**, dưới `/${MENTOR_PANEL_PATH}` (mặc định `/mentor`), đăng nhập bằng tài khoản ACHD (bảng `mentors`).
 
 Mục lục:
 
@@ -116,6 +117,7 @@ docker compose exec -u sail app php artisan migrate
 |---|---|
 | `http://localhost:8000/up` | Trang báo "Application up" |
 | `http://localhost:8000/admin` | Chuyển sang trang đăng nhập Filament (đường dẫn theo `ADMIN_PATH`) |
+| `http://localhost:8000/mentor` | Chuyển sang trang đăng nhập panel ACHD (đường dẫn theo `MENTOR_PANEL_PATH`) |
 | `http://localhost:8025` | Giao diện Mailpit |
 
 ## Dev dùng Windows
@@ -483,6 +485,29 @@ $admin = App\Module\Admin\Domain\Model\Admin::create([
 $admin->assignRole('super_admin');   // bắt buộc gán ít nhất 1 role, không thì đăng nhập bị báo sai mật khẩu
 ```
 
+### Loại tài khoản và panel
+
+Có ba loại tài khoản, mỗi loại một bảng, một guard; email chỉ unique trong từng bảng (một email có thể vừa là ACHD vừa là admin).
+
+| Loại tài khoản | Bảng / model | Đăng nhập ở đâu | Guard (provider) | Ai được vào |
+|---|---|---|---|---|
+| Thiếu niên | `users` / `Identity\Domain\Model\User` | Web game, API `/api/v1/auth/login` (token Sanctum) | `sanctum` | Tài khoản Active |
+| ACHD | `mentors` / `Identity\Domain\Model\Mentor` | Web game (token Sanctum) **và** panel `/${MENTOR_PANEL_PATH}` | `sanctum`; panel dùng `mentor` (`mentors`) | Panel: chỉ ACHD **Active** (`Mentor::canAccessPanel()`) |
+| Quản trị | `admins` / `Admin\Domain\Model\Admin` | Panel `/${ADMIN_PATH}` | `admin` (`admins`) | Có ít nhất một role (`Admin::canAccessPanel()`) |
+
+Panel ACHD (`/mentor`):
+
+| Thành phần | Vị trí |
+|---|---|
+| Cấu hình panel (path, guard, màu) | `app/Module/Identity/Infrastructure/Provider/FilamentMentorPanelProvider.php` |
+| Đường dẫn | `MENTOR_PANEL_PATH` → `config('identity.mentor_panel.path')` |
+| Guard / provider / password broker | `mentor` / `mentors` / `mentors` (`config/auth.php`) |
+
+- Panel ACHD **không** dùng Shield: ACHD không có role, chỉ thấy màn hình của ACHD và chỉ dữ liệu của mình (`OwnedResourcePolicy`).
+- ACHD Pending / Rejected / Locked nhập đúng mật khẩu vẫn bị từ chối, Filament báo như sai mật khẩu.
+- ACHD không vào được `/admin`, admin không vào được `/mentor`: mỗi panel tra đúng bảng của guard mình, và `canAccessPanel()` của mỗi model chỉ nhận đúng id panel của mình.
+- Màn hình dùng chung cho cả hai panel (vd bộ câu hỏi: admin thấy mọi bản ghi, ACHD chỉ thấy của mình) viết một lần trong `Inbound/Filament` của module rồi đăng ký vào cả `FilamentAdminPanelProvider` và `FilamentMentorPanelProvider`.
+
 ## Cấu hình `.env`
 
 `.env.example` đã được chỉnh sẵn để chạy với Docker. Bình thường chỉ cần quan tâm các nhóm sau.
@@ -558,11 +583,13 @@ IDE lắng nghe port `9003`. Nếu dùng VS Code, map path `/var/www/html` → t
 
 ```dotenv
 ADMIN_PATH=admin                      # trang quản trị ở /admin
+MENTOR_PANEL_PATH=mentor              # panel ACHD ở /mentor
 SUPER_ADMIN_EMAIL=admin@example.com
 SUPER_ADMIN_PASSWORD=doi-mat-khau-nay
 ```
 
 - `ADMIN_PATH`: đường dẫn của panel Filament. Môi trường thật nên đặt khó đoán (vd `internal-ops-0908`).
+- `MENTOR_PANEL_PATH`: đường dẫn panel Filament của ACHD, mặc định `mentor`. Xem [Loại tài khoản và panel](#loại-tài-khoản-và-panel).
 - `SUPER_ADMIN_*`: seeder dùng để tạo tài khoản và gán role `super_admin`. Xem [Tạo tài khoản super admin](#tạo-tài-khoản-super-admin).
 
 ### 8. Frontend (CORS) và token API

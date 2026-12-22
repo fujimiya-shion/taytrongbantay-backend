@@ -62,6 +62,7 @@ class IdentityServiceProvider extends ModuleServiceProvider
      */
     protected array $providers = [
         RouteServiceProvider::class,
+        FilamentMentorPanelProvider::class,
     ];
 
     public array $bindings = [
@@ -75,6 +76,9 @@ class IdentityServiceProvider extends ModuleServiceProvider
 
     public function register(): void
     {
+        // Nạp config trước khi đăng ký FilamentMentorPanelProvider (panel đọc identity.mentor_panel.path),
+        // ModuleServiceProvider chỉ nạp config ở boot.
+        $this->mergeConfigFrom(module_path($this->name, 'Config/config.php'), $this->nameLower);
         parent::register();
 
         $this->app->tag([

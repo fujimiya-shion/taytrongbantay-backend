@@ -3,6 +3,11 @@
 return [
     'name' => 'Identity',
 
+    // Panel Filament của ACHD (guard `mentor`), US-02.09 #40.
+    'mentor_panel' => [
+        'path' => env('MENTOR_PANEL_PATH', 'mentor'),
+    ],
+
     // Đăng nhập web game (#102).
     'login' => [
         // Sai quá số lần này trong khoảng decay_seconds (theo email + loại tài khoản + IP) thì bị chặn tạm.

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Module\Identity\Domain\Model;
 
 use App\Module\Identity\Domain\Enum\AccountStatus;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasName;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -25,7 +28,7 @@ use Laravel\Sanctum\HasApiTokens;
     'rejection_reason',
 ])]
 #[Hidden(['password', 'remember_token'])]
-class Mentor extends Authenticatable
+class Mentor extends Authenticatable implements FilamentUser, HasName
 {
     use HasApiTokens, Notifiable;
 
@@ -43,5 +46,19 @@ class Mentor extends Authenticatable
             'status' => AccountStatus::class,
             'reviewed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Chỉ panel "mentor" (FilamentMentorPanelProvider) và chỉ ACHD đang Active.
+     * Pending / Rejected / Locked nhập đúng mật khẩu vẫn bị từ chối (Filament báo như sai mật khẩu).
+     */
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $panel->getId() === 'mentor' && $this->status === AccountStatus::Active;
+    }
+
+    public function getFilamentName(): string
+    {
+        return $this->full_name;
     }
 }

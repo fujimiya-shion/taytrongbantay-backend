@@ -45,6 +45,12 @@ return [
             'provider' => 'users',
         ],
 
+        // Panel Filament /mentor của ACHD (FilamentMentorPanelProvider, module Identity).
+        'mentor' => [
+            'driver' => 'session',
+            'provider' => 'mentors',
+        ],
+
         'admin' => [
             'driver' => 'session',
             'provider' => 'admins',

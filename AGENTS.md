@@ -10,6 +10,7 @@ Tài liệu cho người: `README.md`.
 - Cấu trúc module do `config/modules.php` và stub trong `stubs/nwidart-stubs/` quyết định.
 - Team 5 người, ưu tiên code ít file, dễ đọc. Không thêm tầng trừu tượng ngoài những gì mô tả ở đây.
 - Email tài khoản **chỉ unique trong từng loại tài khoản** (`users`, `mentors`, `admins`), không unique giữa các loại: một email có thể vừa là Thiếu niên vừa là ACHD. Mọi luồng tra tài khoản theo email (đăng nhập, quên mật khẩu, gửi lại email xác thực...) phải nhận `AccountType` trong Command, không suy loại tài khoản từ email. Không dùng chung bảng lưu theo email (vd bảng token đặt lại mật khẩu) giữa các loại tài khoản.
+- Hai panel Filament, mỗi panel một guard: `/admin` (guard `admin`, model `Admin`, phân quyền Shield) trong module Admin; `/mentor` (guard `mentor`, model `Mentor`, chỉ ACHD Active, không Shield) trong module Identity (`FilamentMentorPanelProvider`). Thiếu niên (`User`) chỉ dùng API (Sanctum). `canAccessPanel()` của mỗi model chỉ nhận đúng id panel của mình. Màn hình dùng cho cả hai panel viết một lần trong `Inbound/Filament` của module rồi đăng ký vào cả hai PanelProvider.
 
 ## 2. Chạy lệnh
 
