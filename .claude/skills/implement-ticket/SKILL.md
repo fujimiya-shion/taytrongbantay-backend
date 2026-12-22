@@ -55,8 +55,11 @@ git branch -a --list "*/<n>-*" "*<n>-*"   # 2. branch của issue đã tồn t�
   ```
 - Cần dữ liệu module khác → inject **use case** của module đó (AGENTS.md §5), không dùng repository/model của nó.
 - Tra bảng "Class có sẵn" ở AGENTS.md §3 trước khi viết helper.
-- Endpoint sẽ được FE dùng: theo skill `api-contract` (envelope, format ngày, enum, lỗi). Nếu FE đã có mock cho endpoint này
-  (`~/Workspace/NextJS/taytrongbantay-frontend/src/sites/*/repositories/**/*.mock.ts`) thì đọc để khớp tên field — chỉ đọc, không sửa FE.
+- Endpoint sẽ được FE dùng: theo skill `api-contract` (envelope, format ngày, enum, lỗi). Tìm repo FE trên máy:
+  `FE=$(bash .claude/skills/api-contract/scripts/find-frontend.sh)` (không có thì báo người dùng và làm tiếp backend).
+  Ticket có task `[FE]` anh em (cùng Story, repo frontend) hoặc FE đã có repository / mock cho endpoint này
+  (`$FE/src/sites/*/repositories/**`, `*.mock.ts`, `dtos/`) thì đọc để khớp URL, tên field, format — chỉ đọc, không sửa, không chạy lệnh trong FE.
+  Lệch với ticket thì hỏi người dùng bên nào đúng.
 
 ## 4. Implement (đúng thứ tự)
 Theo skill `scaffold-feature` cho lệnh sinh khung và checklist điền TODO.
