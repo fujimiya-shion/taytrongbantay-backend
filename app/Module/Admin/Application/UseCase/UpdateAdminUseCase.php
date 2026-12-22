@@ -8,6 +8,7 @@ use App\Module\Admin\Application\Command\UpdateAdminCommand;
 use App\Module\Admin\Application\Output\UpdateAdminOutput;
 use App\Module\Admin\Domain\Exception\AdminEmailConflictException;
 use App\Module\Admin\Domain\Exception\CannotRemoveOwnSuperAdminRoleException;
+use App\Module\Admin\Domain\Exception\RoleExceedsOwnPermissionsException;
 use App\Module\Admin\Domain\Exception\SuperAdminRoleRequiredException;
 use App\Module\Admin\Domain\Model\Admin;
 use App\Module\Admin\Domain\Port\Out\Persistence\AdminRepositoryInterface;
@@ -31,17 +32,24 @@ final class UpdateAdminUseCase implements UseCase
         $superAdmin = Utils::getSuperAdminName();
         $hadSuperAdmin = $admin->hasRole($superAdmin);
         $getsSuperAdmin = in_array($superAdmin, $command->roles, true);
+        $actor = $this->admins->findById($command->actorId);
+        $actorIsSuperAdmin = $actor instanceof Admin && $actor->hasRole($superAdmin);
 
         // Tài khoản super_admin (hoặc sắp thành super_admin) chỉ super_admin được sửa: chặn tự nâng quyền
         // và chặn người khác đổi email / mật khẩu để chiếm tài khoản super_admin.
         if ($hadSuperAdmin || $getsSuperAdmin) {
-            $actor = $this->admins->findById($command->actorId);
-            if (! ($actor instanceof Admin && $actor->hasRole($superAdmin))) {
+            if (! $actorIsSuperAdmin) {
                 throw new SuperAdminRoleRequiredException;
             }
             if ($admin->is($actor) && ! $getsSuperAdmin) {
                 throw new CannotRemoveOwnSuperAdminRoleException;
             }
+        }
+
+        // Chỉ xét role được thêm mới: giữ nguyên role sẵn có của tài khoản thì không phải nâng quyền.
+        if (! $actorIsSuperAdmin) {
+            $added = array_values(array_diff($command->roles, $admin->getRoleNames()->all()));
+            $this->assertActorHoldsPermissionsOf($actor, $added);
         }
 
         $sameEmail = $this->admins->findByEmail($command->email);
@@ -63,5 +71,25 @@ final class UpdateAdminUseCase implements UseCase
         });
 
         return new UpdateAdminOutput($admin);
+    }
+
+    /**
+     * @param  list<string>  $roles
+     */
+    private function assertActorHoldsPermissionsOf(?Admin $actor, array $roles): void
+    {
+        if ($roles === []) {
+            return;
+        }
+
+        $owned = $actor instanceof Admin ? $this->admins->permissionNamesOf($actor) : [];
+        $exceeding = array_keys(array_filter(
+            $this->admins->permissionNamesByRole($roles),
+            fn (array $permissions): bool => array_diff($permissions, $owned) !== [],
+        ));
+
+        if ($exceeding !== []) {
+            throw new RoleExceedsOwnPermissionsException($exceeding);
+        }
     }
 }

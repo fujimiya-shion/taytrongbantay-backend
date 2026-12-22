@@ -9,6 +9,7 @@ use App\Module\Admin\Domain\Port\Out\Persistence\AdminRepositoryInterface;
 use App\Module\Admin\Infrastructure\Persistence\Implementation\AdminRepository;
 use Gate;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 use Spatie\Permission\Models\Role;
 
@@ -67,5 +68,8 @@ class AdminServiceProvider extends ModuleServiceProvider
 
         Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(Admin::class, AdminPolicy::class);
+
+        // Tên ngắn cho cột `*_type` polymorphic (`model_has_roles.model_type`, `owner_type`...), xem IdentityServiceProvider.
+        Relation::morphMap(['admin' => Admin::class]);
     }
 }

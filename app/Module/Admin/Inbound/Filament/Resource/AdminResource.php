@@ -46,6 +46,13 @@ class AdminResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    protected static ?int $navigationSort = 10;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin::navigation.groups.accounts');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema

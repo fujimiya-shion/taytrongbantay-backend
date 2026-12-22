@@ -30,6 +30,8 @@ use App\Module\Identity\Application\UseCase\UpdateProfileUseCase;
 use App\Module\Identity\Application\UseCase\VerifyEmailUseCase;
 use App\Module\Identity\Domain\Event\MentorRegistered;
 use App\Module\Identity\Domain\Event\UserRegistered;
+use App\Module\Identity\Domain\Model\Mentor;
+use App\Module\Identity\Domain\Model\User;
 use App\Module\Identity\Domain\Port\Out\Notification\EmailVerificationNotifierInterface;
 use App\Module\Identity\Domain\Port\Out\Notification\PasswordResetNotifierInterface;
 use App\Module\Identity\Domain\Port\Out\Notification\RegistrationResultNotifierInterface;
@@ -45,6 +47,7 @@ use App\Module\Identity\Infrastructure\Persistence\Implementation\PendingRegistr
 use App\Module\Identity\Infrastructure\Persistence\Implementation\UserRepository;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Auth\PasswordBrokerFactory;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Event;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -187,6 +190,14 @@ class IdentityServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Tên ngắn lưu vào cột `*_type` của quan hệ polymorphic (`personal_access_tokens.tokenable_type`, `owner_type`...)
+        // thay cho tên class đầy đủ, để đổi namespace không làm hỏng dữ liệu. Admin khai báo `admin` ở AdminServiceProvider.
+        // Không dùng enforceMorphMap: model của package (Role của Shield...) vẫn đi qua Livewire / quan hệ polymorphic.
+        Relation::morphMap([
+            'user' => User::class,
+            'mentor' => Mentor::class,
+        ]);
 
         // Đăng ký xong thì gửi email xác thực (#98). Laravel chỉ gọi listener theo đúng class event
         // (không theo lớp cha), nên khai báo từng event con của AccountRegistered.

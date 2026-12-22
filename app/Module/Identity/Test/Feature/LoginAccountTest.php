@@ -88,7 +88,7 @@ class LoginAccountTest extends TestCase
             ->assertJsonPath('data.account.account_type', 'youth');
         $this->assertNotEmpty($response->json('data.token'));
         $this->assertDatabaseHas('personal_access_tokens', [
-            'tokenable_type' => User::class,
+            'tokenable_type' => (new User)->getMorphClass(),
             'tokenable_id' => $user->id,
         ]);
     }
@@ -103,7 +103,7 @@ class LoginAccountTest extends TestCase
             ->assertJsonPath('data.account.email', 'mentor@example.com')
             ->assertJsonPath('data.account.account_type', 'mentor');
         $this->assertDatabaseHas('personal_access_tokens', [
-            'tokenable_type' => Mentor::class,
+            'tokenable_type' => (new Mentor)->getMorphClass(),
             'tokenable_id' => $mentor->id,
         ]);
     }

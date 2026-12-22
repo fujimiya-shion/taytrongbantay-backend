@@ -6,10 +6,10 @@ namespace App\Module\Identity\Test\Unit;
 
 use App\Module\Admin\Domain\Model\Admin;
 use App\Module\Admin\Infrastructure\Seeder\AdminRoleSeeder;
-use App\Module\Identity\Application\Policy\OwnedResourcePolicy;
 use App\Module\Identity\Domain\Enum\AccountStatus;
 use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Model\User;
+use App\Shared\Policy\OwnedResourcePolicy;
 use App\Shared\Security\PasswordHasher;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
@@ -92,6 +92,19 @@ class OwnedResourcePolicyTest extends TestCase
         $this->assertFalse($policy->isOwnedBy($this->thingOwnedBy($admin), $mentor));
     }
 
+    public function test_accounts_are_stored_with_morph_alias(): void
+    {
+        $this->seed(AdminRoleSeeder::class);
+        $admin = $this->admin('admin');
+        $mentor = $this->mentor('mentor@example.com');
+
+        $this->assertSame('admin', $admin->getMorphClass());
+        $this->assertSame('mentor', $mentor->getMorphClass());
+        $this->assertSame('user', (new User)->getMorphClass());
+        $this->assertDatabaseHas('model_has_roles', ['model_type' => 'admin', 'model_id' => $admin->id]);
+        $this->assertSame('mentor', $mentor->createToken('test')->accessToken->tokenable_type);
+    }
+
     public function test_admin_owner_is_still_checked_by_permission_not_ownership(): void
     {
         Permission::findOrCreate('Update:Thing', 'admin');
@@ -117,6 +130,11 @@ class OwnedResourcePolicyTest extends TestCase
             protected function subject(): string
             {
                 return 'Thing';
+            }
+
+            protected function ownerAccounts(): array
+            {
+                return [Mentor::class];
             }
         };
     }

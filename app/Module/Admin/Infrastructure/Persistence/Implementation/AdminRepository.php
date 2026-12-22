@@ -8,6 +8,7 @@ use App\Core\Repository\BasePersistenceRepository;
 use App\Core\Support\Criteria\QueryCriteria;
 use App\Module\Admin\Domain\Model\Admin;
 use App\Module\Admin\Domain\Port\Out\Persistence\AdminRepositoryInterface;
+use Spatie\Permission\Models\Role;
 use UnexpectedValueException;
 
 class AdminRepository extends BasePersistenceRepository implements AdminRepositoryInterface
@@ -38,6 +39,22 @@ class AdminRepository extends BasePersistenceRepository implements AdminReposito
     public function syncRoles(Admin $admin, array $roles): void
     {
         $admin->syncRoles($roles);
+    }
+
+    public function permissionNamesByRole(array $roles): array
+    {
+        return Role::query()
+            ->where('guard_name', 'admin')
+            ->whereIn('name', $roles)
+            ->with('permissions:id,name')
+            ->get()
+            ->mapWithKeys(fn (Role $role): array => [$role->name => $role->permissions->pluck('name')->values()->all()])
+            ->all();
+    }
+
+    public function permissionNamesOf(Admin $admin): array
+    {
+        return $admin->getAllPermissions()->pluck('name')->values()->all();
     }
 
     /**

@@ -3,7 +3,6 @@
 // "Pending registrations" screen in the Admin panel (#101). Usage: __('identity::pending_registrations.<key>').
 return [
     'navigation_label' => 'Pending registrations',
-    'navigation_group' => 'Accounts',
     'title' => 'Pending registrations',
     'empty' => 'No registrations are waiting for review',
 

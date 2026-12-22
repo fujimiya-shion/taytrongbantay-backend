@@ -63,9 +63,9 @@ class LogoutAccountTest extends TestCase
 
         $this->withToken($userToken)->postJson('/api/v1/auth/logout')->assertOk();
 
-        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_type' => User::class]);
+        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_type' => (new User)->getMorphClass()]);
         $this->assertDatabaseHas('personal_access_tokens', [
-            'tokenable_type' => Mentor::class,
+            'tokenable_type' => (new Mentor)->getMorphClass(),
             'tokenable_id' => $mentor->id,
         ]);
     }

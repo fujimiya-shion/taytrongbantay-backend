@@ -83,6 +83,22 @@ class AdminPanelAccessTest extends TestCase
         $this->actingAs($admin, 'admin')->get('/'.config('admin.path').'/shield/roles/create')->assertOk();
     }
 
+    public function test_navigation_groups_accounts_first_and_role_permission_last(): void
+    {
+        $this->seed(AdminRoleSeeder::class);
+
+        $this->actingAs($this->admin('super_admin'), 'admin')
+            ->get('/'.config('admin.path'))
+            ->assertOk()
+            ->assertSeeTextInOrder([
+                __('admin::navigation.groups.accounts'),
+                'Administrators',
+                __('identity::pending_registrations.navigation_label'),
+                __('admin::navigation.groups.access_control'),
+                'Roles',
+            ]);
+    }
+
     public function test_guest_is_redirected_to_admin_login(): void
     {
         $this->get('/'.config('admin.path'))->assertRedirect('/'.config('admin.path').'/login');

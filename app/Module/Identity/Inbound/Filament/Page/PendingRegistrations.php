@@ -56,7 +56,7 @@ final class PendingRegistrations extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserPlus;
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 20;
 
     protected static ?string $slug = 'pending-registrations';
 
@@ -70,7 +70,8 @@ final class PendingRegistrations extends Page implements HasTable
 
     public static function getNavigationGroup(): ?string
     {
-        return __('identity::pending_registrations.navigation_group');
+        // Nhóm menu do panel /admin (module Admin) quy định.
+        return __('admin::navigation.groups.accounts');
     }
 
     public static function getNavigationBadge(): ?string

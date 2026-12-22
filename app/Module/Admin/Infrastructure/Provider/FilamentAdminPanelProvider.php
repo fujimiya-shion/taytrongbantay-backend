@@ -7,6 +7,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -43,13 +44,19 @@ class FilamentAdminPanelProvider extends PanelProvider
             ->pages([
                 Dashboard::class,
             ])
+            // Thứ tự nhóm menu; nhóm phân quyền luôn ở cuối.
+            ->navigationGroups([
+                NavigationGroup::make(fn (): string => __('admin::navigation.groups.accounts')),
+                NavigationGroup::make(fn (): string => __('admin::navigation.groups.access_control')),
+            ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 AccountWidget::class,
                 FilamentInfoWidget::class,
             ])
             ->plugins([
-                FilamentShieldPlugin::make(),
+                FilamentShieldPlugin::make()
+                    ->navigationGroup(fn (): string => __('admin::navigation.groups.access_control')),
             ])
             ->middleware([
                 EncryptCookies::class,

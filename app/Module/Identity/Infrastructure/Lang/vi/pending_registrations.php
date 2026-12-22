@@ -3,7 +3,6 @@
 // Màn "Đăng ký chờ duyệt" trong panel Admin (#101). Dùng: __('identity::pending_registrations.<key>').
 return [
     'navigation_label' => 'Đăng ký chờ duyệt',
-    'navigation_group' => 'Tài khoản',
     'title' => 'Đăng ký chờ duyệt',
     'empty' => 'Không có đăng ký nào đang chờ duyệt',
 

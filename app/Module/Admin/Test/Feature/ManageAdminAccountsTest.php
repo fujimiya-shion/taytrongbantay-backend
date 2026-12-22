@@ -13,6 +13,7 @@ use App\Module\Admin\Application\UseCase\UpdateAdminUseCase;
 use App\Module\Admin\Domain\Exception\AdminEmailConflictException;
 use App\Module\Admin\Domain\Exception\CannotDeleteOwnAccountException;
 use App\Module\Admin\Domain\Exception\CannotRemoveOwnSuperAdminRoleException;
+use App\Module\Admin\Domain\Exception\RoleExceedsOwnPermissionsException;
 use App\Module\Admin\Domain\Exception\SuperAdminRoleRequiredException;
 use App\Module\Admin\Domain\Model\Admin;
 use App\Module\Admin\Inbound\Filament\Resource\Page\ManageAdmins;
@@ -152,6 +153,49 @@ class ManageAdminAccountsTest extends TestCase
         $this->update($root, $other, roles: ['dev_team']);
 
         $this->assertSame(['dev_team'], $other->refresh()->getRoleNames()->all());
+    }
+
+    public function test_non_super_admin_cannot_create_account_with_role_stronger_than_own(): void
+    {
+        $manager = $this->admin('manager@example.com', ['account_manager']);
+
+        $this->expectException(RoleExceedsOwnPermissionsException::class);
+
+        // Role khởi tạo `admin` có các permission mà account_manager không có.
+        $this->create($manager, 'new@example.com', ['admin']);
+    }
+
+    public function test_non_super_admin_cannot_give_themselves_a_stronger_role(): void
+    {
+        $manager = $this->admin('manager@example.com', ['account_manager']);
+
+        try {
+            $this->update($manager, $manager, roles: ['account_manager', 'admin']);
+            $this->fail('Expected RoleExceedsOwnPermissionsException');
+        } catch (RoleExceedsOwnPermissionsException) {
+            $this->assertSame(['account_manager'], $manager->refresh()->getRoleNames()->all());
+        }
+    }
+
+    public function test_non_super_admin_can_grant_role_within_own_permissions(): void
+    {
+        $manager = $this->admin('manager@example.com', ['account_manager']);
+        Role::create(['name' => 'account_viewer', 'guard_name' => 'admin'])->givePermissionTo('ViewAny:Admin');
+
+        $admin = $this->create($manager, 'viewer@example.com', ['account_viewer', 'dev_team']);
+
+        $this->assertEqualsCanonicalizing(['account_viewer', 'dev_team'], $admin->getRoleNames()->all());
+    }
+
+    public function test_non_super_admin_may_keep_existing_stronger_role_of_account(): void
+    {
+        $manager = $this->admin('manager@example.com', ['account_manager']);
+        $other = $this->admin('other@example.com', ['admin']);
+
+        // Chỉ role thêm mới mới bị xét: giữ nguyên role `admin` sẵn có thì vẫn sửa được.
+        $this->update($manager, $other, roles: ['admin', 'dev_team']);
+
+        $this->assertEqualsCanonicalizing(['admin', 'dev_team'], $other->refresh()->getRoleNames()->all());
     }
 
     public function test_email_must_be_unique_among_active_administrators(): void
