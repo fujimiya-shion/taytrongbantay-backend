@@ -15,11 +15,11 @@ use App\Shared\UseCase\UseCase;
 final class GetPendingRegistrationListUseCase implements UseCase
 {
     public function __construct(
-        private readonly PendingRegistrationRepositoryInterface $registrations,
+        private readonly PendingRegistrationRepositoryInterface $registrationRepository,
     ) {}
 
     public function execute(GetPendingRegistrationListCommand $command): GetPendingRegistrationListOutput
     {
-        return new GetPendingRegistrationListOutput($this->registrations->paginate($command->criteria));
+        return new GetPendingRegistrationListOutput($this->registrationRepository->paginate($command->criteria));
     }
 }
