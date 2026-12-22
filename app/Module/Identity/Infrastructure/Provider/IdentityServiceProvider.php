@@ -4,29 +4,29 @@ declare(strict_types=1);
 
 namespace App\Module\Identity\Infrastructure\Provider;
 
-use App\Module\Identity\Application\Strategy\MentorProfileStrategy;
-use App\Module\Identity\Application\Strategy\MentorRegistrationStrategy;
-use App\Module\Identity\Application\Strategy\UserProfileStrategy;
-use App\Module\Identity\Application\Strategy\YouthRegistrationStrategy;
-use App\Module\Identity\Application\UseCase\ChangePasswordUseCase;
-use App\Module\Identity\Application\UseCase\GetProfileUseCase;
-use App\Module\Identity\Application\UseCase\RegisterAccountUseCase;
-use App\Module\Identity\Application\UseCase\UpdateProfileUseCase;
 use App\Module\Identity\Application\Strategy\MentorAuthenticationStrategy;
 use App\Module\Identity\Application\Strategy\MentorEmailVerificationStrategy;
 use App\Module\Identity\Application\Strategy\MentorPasswordResetStrategy;
+use App\Module\Identity\Application\Strategy\MentorProfileStrategy;
+use App\Module\Identity\Application\Strategy\MentorRegistrationStrategy;
 use App\Module\Identity\Application\Strategy\MentorReviewStrategy;
+use App\Module\Identity\Application\Strategy\UserProfileStrategy;
 use App\Module\Identity\Application\Strategy\YouthAuthenticationStrategy;
 use App\Module\Identity\Application\Strategy\YouthEmailVerificationStrategy;
 use App\Module\Identity\Application\Strategy\YouthPasswordResetStrategy;
+use App\Module\Identity\Application\Strategy\YouthRegistrationStrategy;
 use App\Module\Identity\Application\Strategy\YouthReviewStrategy;
 use App\Module\Identity\Application\UseCase\ApproveRegistrationUseCase;
+use App\Module\Identity\Application\UseCase\ChangePasswordUseCase;
 use App\Module\Identity\Application\UseCase\ForgotPasswordUseCase;
+use App\Module\Identity\Application\UseCase\GetProfileUseCase;
 use App\Module\Identity\Application\UseCase\LoginAccountUseCase;
 use App\Module\Identity\Application\UseCase\LogoutAccountUseCase;
+use App\Module\Identity\Application\UseCase\RegisterAccountUseCase;
 use App\Module\Identity\Application\UseCase\RejectRegistrationUseCase;
 use App\Module\Identity\Application\UseCase\ResendVerificationEmailUseCase;
 use App\Module\Identity\Application\UseCase\ResetPasswordUseCase;
+use App\Module\Identity\Application\UseCase\UpdateProfileUseCase;
 use App\Module\Identity\Application\UseCase\VerifyEmailUseCase;
 use App\Module\Identity\Domain\Event\MentorRegistered;
 use App\Module\Identity\Domain\Event\UserRegistered;
@@ -34,12 +34,14 @@ use App\Module\Identity\Domain\Port\Out\Notification\EmailVerificationNotifierIn
 use App\Module\Identity\Domain\Port\Out\Notification\PasswordResetNotifierInterface;
 use App\Module\Identity\Domain\Port\Out\Notification\RegistrationResultNotifierInterface;
 use App\Module\Identity\Domain\Port\Out\Persistence\MentorRepositoryInterface;
+use App\Module\Identity\Domain\Port\Out\Persistence\PendingRegistrationRepositoryInterface;
 use App\Module\Identity\Domain\Port\Out\Persistence\UserRepositoryInterface;
 use App\Module\Identity\Infrastructure\Messaging\Listener\SendEmailVerificationNotification;
 use App\Module\Identity\Infrastructure\Notification\MailEmailVerificationNotifier;
 use App\Module\Identity\Infrastructure\Notification\MailPasswordResetNotifier;
 use App\Module\Identity\Infrastructure\Notification\MailRegistrationResultNotifier;
 use App\Module\Identity\Infrastructure\Persistence\Implementation\MentorRepository;
+use App\Module\Identity\Infrastructure\Persistence\Implementation\PendingRegistrationRepository;
 use App\Module\Identity\Infrastructure\Persistence\Implementation\UserRepository;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Auth\PasswordBrokerFactory;
@@ -62,6 +64,7 @@ class IdentityServiceProvider extends ModuleServiceProvider
     public array $bindings = [
         UserRepositoryInterface::class => UserRepository::class,
         MentorRepositoryInterface::class => MentorRepository::class,
+        PendingRegistrationRepositoryInterface::class => PendingRegistrationRepository::class,
         EmailVerificationNotifierInterface::class => MailEmailVerificationNotifier::class,
         RegistrationResultNotifierInterface::class => MailRegistrationResultNotifier::class,
         PasswordResetNotifierInterface::class => MailPasswordResetNotifier::class,
@@ -107,7 +110,7 @@ class IdentityServiceProvider extends ModuleServiceProvider
 
         $this->app->tag([
             YouthAuthenticationStrategy::class,
-            MentorAuthenticationStrategy::class
+            MentorAuthenticationStrategy::class,
         ], 'identity.authentication.strategies');
 
         $this->app->bind(LoginAccountUseCase::class, function ($app) {
