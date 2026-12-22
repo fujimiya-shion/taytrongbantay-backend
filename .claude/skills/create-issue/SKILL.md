@@ -26,6 +26,8 @@ Script: `python3 .claude/skills/create-issue/scripts/gh_issues.py` (gọi `gh`; 
 - Story: AC Given/When/Then, business rule đánh số. Task: To do dạng checklist cụ thể, Done when.
 - Tra BRD khi cần ngữ cảnh: `python3 .claude/skills/update-brd/scripts/brd_docx.py to-md docs/BRD_TayTrongBanTay_Phase1.docx <tmp>/brd.md`.
 - Không bịa tên bảng/cột/endpoint: task BE thì xem code (`app/Module/...`) hoặc giữ ở mức nghiệp vụ.
+- Task `[FE]` hoặc bug FE: tìm repo FE bằng `FE=$(bash .claude/skills/api-contract/scripts/find-frontend.sh)`, đọc
+  `$FE/src/sites/quiz.taytrongbantay.com/{features,repositories}` để gọi đúng tên màn hình / repository (chỉ đọc). Không có repo FE thì giữ ở mức nghiệp vụ.
 
 ## 3. Xác nhận rồi tạo
 1. Ghi plan 1 phần tử vào thư mục tạm (scratchpad của session), body để trong file `.md` cạnh plan:

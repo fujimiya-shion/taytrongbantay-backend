@@ -8,7 +8,7 @@ Dùng chung cho skill `create-issue`, `plan-issues`. Mọi số liệu dưới �
 |---|---|
 | Project | `TayTrongBanTay Platform`, owner `fujimiya-shion`, số **3** (gom issue của cả 2 repo) |
 | Repo backend | `fujimiya-shion/taytrongbantay-backend`: Epic, Decision, Story (trừ Story chỉ có FE), task BE / ADMIN / DEVOPS / QA / DOCS |
-| Repo frontend | `fujimiya-shion/taytrongbantay-frontend`: task FE, Story chỉ có phần FE |
+| Repo frontend | `fujimiya-shion/taytrongbantay-frontend`: task FE, Story chỉ có phần FE. Bản local: `bash .claude/skills/api-contract/scripts/find-frontend.sh` (máy gốc: `../../NextJS/taytrongbantay-frontend`) |
 | Ngôn ngữ issue | **Tiếng Anh** (title + body). BRD thì tiếng Việt |
 
 Sub-issue nối được giữa 2 repo (vd Story #38 backend có task FE `taytrongbantay-frontend#16`).

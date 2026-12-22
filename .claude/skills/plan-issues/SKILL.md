@@ -19,7 +19,11 @@ gh issue list -R fujimiya-shion/taytrongbantay-frontend --state all --label "typ
 gh api repos/fujimiya-shion/taytrongbantay-backend/milestones --jq '.[] | "\(.title) \(.due_on)"'
 python3 $B to-md docs/BRD_TayTrongBanTay_Phase1.docx <tmp>/brd.md      # BRD hiện tại
 ls app/Module                                                     # module đang có
+FE=$(bash .claude/skills/api-contract/scripts/find-frontend.sh)  # repo FE trên máy (chỉ đọc)
+ls "$FE/src/sites/quiz.taytrongbantay.com/"{features,repositories} # màn hình / API FE đang có
 ```
+- Có repo FE: đọc `features/`, `repositories/` để task `[FE]` gọi đúng tên màn hình / repository sẵn có, và biết phần FE nào đã làm
+  (vd đã có mock → task FE chỉ còn "nối API thật"). Không có repo FE thì viết task `[FE]` ở mức nghiệp vụ và nói rõ trong báo cáo.
 - Tính năng đã có Epic/Story phủ → thêm Story/Task vào Epic có sẵn (parent `#n`), không tạo Epic trùng. Story có sẵn mà chỉ thiếu task → chỉ thêm Task.
 - Đối chiếu với BRD: mâu thuẫn với quyết định đã chốt (BRD 7.1) thì nêu ra, không tự chọn.
 
