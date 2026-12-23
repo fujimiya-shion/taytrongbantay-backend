@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Module\Identity\Infrastructure\Provider;
 
 use App\Module\Identity\Application\Strategy\MentorAuthenticationStrategy;
+use App\Module\Identity\Application\Strategy\MentorAvatarStrategy;
 use App\Module\Identity\Application\Strategy\MentorEmailVerificationStrategy;
 use App\Module\Identity\Application\Strategy\MentorPasswordResetStrategy;
 use App\Module\Identity\Application\Strategy\MentorProfileStrategy;
 use App\Module\Identity\Application\Strategy\MentorRegistrationStrategy;
 use App\Module\Identity\Application\Strategy\MentorReviewStrategy;
+use App\Module\Identity\Application\Strategy\UserAvatarStrategy;
 use App\Module\Identity\Application\Strategy\UserProfileStrategy;
 use App\Module\Identity\Application\Strategy\YouthAuthenticationStrategy;
 use App\Module\Identity\Application\Strategy\YouthEmailVerificationStrategy;
@@ -24,20 +26,24 @@ use App\Module\Identity\Application\UseCase\LoginAccountUseCase;
 use App\Module\Identity\Application\UseCase\LogoutAccountUseCase;
 use App\Module\Identity\Application\UseCase\RegisterAccountUseCase;
 use App\Module\Identity\Application\UseCase\RejectRegistrationUseCase;
+use App\Module\Identity\Application\UseCase\RemoveAvatarUseCase;
 use App\Module\Identity\Application\UseCase\ResendVerificationEmailUseCase;
 use App\Module\Identity\Application\UseCase\ResetPasswordUseCase;
+use App\Module\Identity\Application\UseCase\UpdateAvatarUseCase;
 use App\Module\Identity\Application\UseCase\UpdateProfileUseCase;
 use App\Module\Identity\Application\UseCase\VerifyEmailUseCase;
 use App\Module\Identity\Domain\Event\MentorRegistered;
 use App\Module\Identity\Domain\Event\UserRegistered;
 use App\Module\Identity\Domain\Model\Mentor;
 use App\Module\Identity\Domain\Model\User;
+use App\Module\Identity\Domain\Port\Out\Image\AvatarImageProcessorInterface;
 use App\Module\Identity\Domain\Port\Out\Notification\EmailVerificationNotifierInterface;
 use App\Module\Identity\Domain\Port\Out\Notification\PasswordResetNotifierInterface;
 use App\Module\Identity\Domain\Port\Out\Notification\RegistrationResultNotifierInterface;
 use App\Module\Identity\Domain\Port\Out\Persistence\MentorRepositoryInterface;
 use App\Module\Identity\Domain\Port\Out\Persistence\PendingRegistrationRepositoryInterface;
 use App\Module\Identity\Domain\Port\Out\Persistence\UserRepositoryInterface;
+use App\Module\Identity\Infrastructure\Image\GdAvatarImageProcessor;
 use App\Module\Identity\Infrastructure\Messaging\Listener\SendEmailVerificationNotification;
 use App\Module\Identity\Infrastructure\Notification\MailEmailVerificationNotifier;
 use App\Module\Identity\Infrastructure\Notification\MailPasswordResetNotifier;
@@ -45,6 +51,7 @@ use App\Module\Identity\Infrastructure\Notification\MailRegistrationResultNotifi
 use App\Module\Identity\Infrastructure\Persistence\Implementation\MentorRepository;
 use App\Module\Identity\Infrastructure\Persistence\Implementation\PendingRegistrationRepository;
 use App\Module\Identity\Infrastructure\Persistence\Implementation\UserRepository;
+use App\Shared\Storage\MediaStorageInterface;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Auth\PasswordBrokerFactory;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -72,6 +79,7 @@ class IdentityServiceProvider extends ModuleServiceProvider
         EmailVerificationNotifierInterface::class => MailEmailVerificationNotifier::class,
         RegistrationResultNotifierInterface::class => MailRegistrationResultNotifier::class,
         PasswordResetNotifierInterface::class => MailPasswordResetNotifier::class,
+        AvatarImageProcessorInterface::class => GdAvatarImageProcessor::class,
     ];
 
     public function register(): void
@@ -112,6 +120,27 @@ class IdentityServiceProvider extends ModuleServiceProvider
         $this->app->bind(ChangePasswordUseCase::class, function ($app) {
             return new ChangePasswordUseCase(
                 $app->tagged('identity.profile.strategies'),
+            );
+        });
+
+        // Module Admin gắn thêm AdminAvatarStrategy vào tag này (AdminServiceProvider).
+        $this->app->tag([
+            UserAvatarStrategy::class,
+            MentorAvatarStrategy::class,
+        ], 'identity.avatar.strategies');
+
+        $this->app->bind(UpdateAvatarUseCase::class, function ($app) {
+            return new UpdateAvatarUseCase(
+                $app->tagged('identity.avatar.strategies'),
+                $app->make(AvatarImageProcessorInterface::class),
+                $app->make(MediaStorageInterface::class),
+            );
+        });
+
+        $this->app->bind(RemoveAvatarUseCase::class, function ($app) {
+            return new RemoveAvatarUseCase(
+                $app->tagged('identity.avatar.strategies'),
+                $app->make(MediaStorageInterface::class),
             );
         });
 

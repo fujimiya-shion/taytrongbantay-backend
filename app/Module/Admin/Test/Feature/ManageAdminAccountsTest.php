@@ -22,6 +22,7 @@ use App\Shared\Security\PasswordHasher;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
@@ -101,6 +102,37 @@ class ManageAdminAccountsTest extends TestCase
         $this->assertSame('Renamed', $target->name);
         $this->assertSame($oldPassword, $target->password);
         $this->assertSame(['admin'], $target->getRoleNames()->all());
+    }
+
+    // US-02.14 AC4: Admin gỡ ảnh đại diện không phù hợp.
+    public function test_ac4_screen_removes_avatar_of_another_admin(): void
+    {
+        Storage::fake('media', ['url' => 'https://cdn.example.com']);
+        Storage::disk('media')->put('public/avatars/bad.webp', 'x');
+        $this->loginFilament($this->admin('manager@example.com', ['account_manager']));
+        $target = $this->admin('dev@example.com', ['dev_team']);
+        $target->update(['avatar' => 'public/avatars/bad.webp']);
+
+        Livewire::test(ManageAdmins::class)
+            ->assertSee('https://cdn.example.com/public/avatars/bad.webp')
+            ->callAction(TestAction::make('removeAvatar')->table($target))
+            ->assertNotified(__('identity::avatar.removed'))
+            ->assertActionHidden(TestAction::make('removeAvatar')->table($target));
+
+        $this->assertNull($target->refresh()->avatar);
+        Storage::disk('media')->assertMissing('public/avatars/bad.webp');
+    }
+
+    public function test_only_super_admin_removes_avatar_of_super_admin(): void
+    {
+        Storage::fake('media', ['url' => 'https://cdn.example.com']);
+        $this->loginFilament($this->admin('manager@example.com', ['account_manager']));
+        $root = $this->admin('root@example.com', ['super_admin']);
+        $root->update(['avatar' => 'public/avatars/root.webp']);
+
+        Livewire::test(ManageAdmins::class)->callAction(TestAction::make('removeAvatar')->table($root));
+
+        $this->assertSame('public/avatars/root.webp', $root->refresh()->avatar);
     }
 
     public function test_screen_shows_business_error_and_keeps_record(): void

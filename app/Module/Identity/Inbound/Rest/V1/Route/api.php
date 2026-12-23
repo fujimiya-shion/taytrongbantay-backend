@@ -29,5 +29,9 @@ Route::prefix('/v1')->name('identity.')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::post('/me/avatar', [ProfileController::class, 'updateAvatar'])
+            ->middleware('throttle:10,1')
+            ->name('me.avatar.update');
+        Route::delete('/me/avatar', [ProfileController::class, 'removeAvatar'])->name('me.avatar.remove');
     });
 });

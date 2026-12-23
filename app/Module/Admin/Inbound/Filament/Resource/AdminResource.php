@@ -6,8 +6,10 @@ namespace App\Module\Admin\Inbound\Filament\Resource;
 
 use App\Core\Exception\BusinessException;
 use App\Module\Admin\Application\Command\DeleteAdminCommand;
+use App\Module\Admin\Application\Command\RemoveAdminAvatarCommand;
 use App\Module\Admin\Application\Command\UpdateAdminCommand;
 use App\Module\Admin\Application\UseCase\DeleteAdminUseCase;
+use App\Module\Admin\Application\UseCase\RemoveAdminAvatarUseCase;
 use App\Module\Admin\Application\UseCase\UpdateAdminUseCase;
 use App\Module\Admin\Domain\Model\Admin;
 use App\Module\Admin\Inbound\Filament\Resource\Page\ManageAdmins;
@@ -24,6 +26,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Validation\Rules\Unique;
@@ -90,6 +93,10 @@ class AdminResource extends Resource
             ->recordTitleAttribute('name')
             ->modifyQueryUsing(fn ($query) => $query->with('roles'))
             ->columns([
+                ImageColumn::make('avatar')
+                    ->label(__('identity::avatar.column'))
+                    ->state(fn (Admin $record): string => Filament::getUserAvatarUrl($record))
+                    ->circular(),
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('email')->searchable()->sortable(),
                 TextColumn::make('roles.name')->badge(),
@@ -112,6 +119,21 @@ class AdminResource extends Resource
                             actorId: self::actorId(),
                         ))->admin,
                     )),
+                Action::make('removeAvatar')
+                    ->label(__('identity::avatar.remove'))
+                    ->icon(Heroicon::OutlinedPhoto)
+                    ->color('danger')
+                    ->visible(fn (Admin $record): bool => $record->avatar !== null)
+                    ->authorize('update')
+                    ->requiresConfirmation()
+                    ->modalDescription(__('identity::avatar.remove_confirm'))
+                    ->successNotificationTitle(__('identity::avatar.removed'))
+                    ->action(function (Admin $record, Action $action): void {
+                        self::guard($action, fn () => app(RemoveAdminAvatarUseCase::class)->execute(
+                            new RemoveAdminAvatarCommand((int) $record->getKey(), self::actorId()),
+                        ));
+                        $action->success();
+                    }),
                 DeleteAction::make()
                     ->using(fn (Admin $record, DeleteAction $action): bool => self::guard(
                         $action,
