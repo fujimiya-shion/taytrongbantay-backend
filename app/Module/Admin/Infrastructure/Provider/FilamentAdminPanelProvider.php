@@ -2,6 +2,7 @@
 
 namespace App\Module\Admin\Infrastructure\Provider;
 
+use App\Module\Identity\Inbound\Filament\Page\AccountAvatar;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -33,6 +34,7 @@ class FilamentAdminPanelProvider extends PanelProvider
             ->path($adminPath)
             ->authGuard('admin')
             ->login()
+            ->profile(AccountAvatar::class, isSimple: false)
             ->colors([
                 'primary' => Color::Amber,
             ])

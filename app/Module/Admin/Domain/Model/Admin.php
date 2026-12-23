@@ -4,18 +4,21 @@ declare(strict_types=1);
 
 namespace App\Module\Admin\Domain\Model;
 
+use App\Shared\Storage\MediaStorageInterface;
 use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable('email', 'password', 'name')]
+#[Fillable('email', 'password', 'name', 'avatar')]
 #[Hidden('password')]
-class Admin extends Authenticatable implements FilamentUser
+class Admin extends Authenticatable implements FilamentUser, HasAvatar
 {
     use HasRoles, SoftDeletes;
 
@@ -47,5 +50,22 @@ class Admin extends Authenticatable implements FilamentUser
         }
 
         return $this->roles->isNotEmpty();
+    }
+
+    public function getFilamentAvatarUrl(): ?string
+    {
+        return $this->avatar_url;
+    }
+
+    /**
+     * `avatar_url`: URL công khai của ảnh đại diện, null khi chưa có ảnh.
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->avatar === null
+            ? null
+            : app(MediaStorageInterface::class)->url($this->avatar));
     }
 }

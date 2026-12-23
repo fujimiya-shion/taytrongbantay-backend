@@ -6,10 +6,12 @@ namespace App\Module\Identity\Domain\Model;
 
 use App\Module\Identity\Domain\Enum\AccountStatus;
 use App\Module\Identity\Domain\Enum\ParentalConsentMethod;
+use App\Shared\Storage\MediaStorageInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -34,6 +36,7 @@ use Laravel\Sanctum\HasApiTokens;
     'parental_consent_method',
     'parental_consent_by_type',
     'parental_consent_by_id',
+    'avatar',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -57,5 +60,17 @@ class User extends Authenticatable
             'parental_consent_at' => 'datetime',
             'parental_consent_method' => ParentalConsentMethod::class,
         ];
+    }
+
+    /**
+     * `avatar_url`: URL công khai của ảnh đại diện, null khi chưa có ảnh.
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->avatar === null
+            ? null
+            : app(MediaStorageInterface::class)->url($this->avatar));
     }
 }

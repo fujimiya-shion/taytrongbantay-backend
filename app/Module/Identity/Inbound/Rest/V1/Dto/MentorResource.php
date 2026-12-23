@@ -28,6 +28,8 @@ class MentorResource extends JsonResource
             'church_other' => $this->resource->church_other,
             'birth_date' => $this->resource->birth_date?->format('d/m/Y'),
             'status' => $this->resource->status->value,
+            // null: FE hiện ảnh mặc định theo chữ cái đầu của tên
+            'avatar_url' => $this->resource->avatar_url,
         ];
     }
 }

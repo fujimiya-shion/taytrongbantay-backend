@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Identity\Infrastructure\Provider;
 
+use App\Module\Identity\Inbound\Filament\Page\AccountAvatar;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -34,6 +35,7 @@ class FilamentMentorPanelProvider extends PanelProvider
             ->path(config('identity.mentor_panel.path'))
             ->authGuard('mentor')
             ->login()
+            ->profile(AccountAvatar::class, isSimple: false)
             ->colors([
                 'primary' => Color::Sky,
             ])

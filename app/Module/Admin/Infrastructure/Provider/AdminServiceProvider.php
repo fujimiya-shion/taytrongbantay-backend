@@ -4,6 +4,7 @@ namespace App\Module\Admin\Infrastructure\Provider;
 
 use App\Module\Admin\Application\Policy\AdminPolicy;
 use App\Module\Admin\Application\Policy\RolePolicy;
+use App\Module\Admin\Application\Strategy\AdminAvatarStrategy;
 use App\Module\Admin\Domain\Model\Admin;
 use App\Module\Admin\Domain\Port\Out\Persistence\AdminRepositoryInterface;
 use App\Module\Admin\Infrastructure\Persistence\Implementation\AdminRepository;
@@ -60,6 +61,9 @@ class AdminServiceProvider extends ModuleServiceProvider
     {
         $this->mergeConfigFrom(module_path($this->name, 'Config/config.php'), $this->nameLower);
         parent::register();
+
+        // Admin dùng chung use case ảnh đại diện của module Identity (US-02.14 #212).
+        $this->app->tag([AdminAvatarStrategy::class], 'identity.avatar.strategies');
     }
 
     public function boot(): void
