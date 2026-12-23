@@ -60,6 +60,7 @@ app/Module/   Code nghiệp vụ. Mọi tính năng mới viết ở đây.
 | `App\Shared\Output\PaginationOutput` | Output dạng phân trang, có sẵn `public LengthAwarePaginator $paginator` |
 | `App\Shared\Output\CursorPaginationOutput` | Output phân trang theo cursor, có sẵn `public CursorPaginator $paginator` (dùng với `cursorPaginate()`) |
 | `App\Shared\Security\PasswordHasher` | `hash`, `matches`, `isHash`. Không gọi thẳng `Hash::` trong use case |
+| `App\Shared\Storage\MediaStorageInterface` | Lưu file tải lên (S3 / R2 / MinIO, chọn bằng env): `put`, `delete`, `url`, `temporaryUrl`. File công khai đặt dưới `MediaStorageInterface::PUBLIC_PREFIX`. Không gọi thẳng `Storage::` trong use case |
 | `App\Shared\Policy\OwnedResourcePolicy` | Base Policy cho tài nguyên có `owner_type` / `owner_id`: tài khoản có role (Spatie `HasRoles`) theo permission `<Ability>:<Subject>`, tài khoản khai báo trong `ownerAccounts()` chỉ xem / sửa / xoá tài nguyên của mình. Lớp con cài `subject()`, `ownerAccounts()` |
 
 Tìm trong bảng này trước khi viết helper mới. Không tạo bản trùng lặp.

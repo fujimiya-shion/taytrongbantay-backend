@@ -37,7 +37,7 @@ Mục lục:
 
 ## Docker Compose hoạt động thế nào
 
-Môi trường local dựa trên Laravel Sail. `docker-compose.yaml` dựng 4 container trong cùng một mạng nội bộ tên `sail`:
+Môi trường local dựa trên Laravel Sail. `docker-compose.yaml` dựng 5 container chạy thường trực trong cùng một mạng nội bộ tên `sail`:
 
 ```
 Máy của bạn                          Container (mạng nội bộ "sail")
@@ -46,6 +46,8 @@ localhost:APP_PORT          ───────► app:80        Laravel (php 
 localhost:FORWARD_DB_PORT   ───────► pgsql:5432    PostgreSQL
 localhost:FORWARD_REDIS_PORT ──────► redis:6379    Redis
 localhost:8025              ───────► mailpit:8025  Giao diện Mailpit
+localhost:FORWARD_MINIO_PORT ──────► minio:9000    Lưu file (API kiểu S3)
+localhost:FORWARD_MINIO_CONSOLE_PORT ► minio:9001  Giao diện MinIO
 
 Thư mục project ═══ mount ═════════► app:/var/www/html
 
@@ -53,6 +55,7 @@ Bên trong mạng, app gọi các service khác bằng tên:
   app ──► pgsql:5432     (DB_HOST=pgsql)
   app ──► redis:6379     (REDIS_HOST=redis)
   app ──► mailpit:1025   (MAIL_HOST=mailpit)
+  app ──► minio:9000     (MEDIA_DISK_ENDPOINT=http://minio:9000)
 ```
 
 | Service | Image | Vai trò | Port máy → container | Dữ liệu lưu ở |
@@ -61,6 +64,8 @@ Bên trong mạng, app gọi các service khác bằng tên:
 | `pgsql` | `postgres:18-alpine` | Database | `FORWARD_DB_PORT` (mặc định 5432) → 5432 | Volume `sail-pgsql` |
 | `redis` | `redis:alpine` | Cache, session, queue | `FORWARD_REDIS_PORT` (mặc định 6379) → 6379 | Volume `sail-redis` |
 | `mailpit` | `axllent/mailpit` | Hộp thư giả, giữ lại mọi mail gửi đi | 1025 (SMTP), 8025 (giao diện web) | Không lưu |
+| `minio` | `taytrongbantay/minio` (build từ `docker/minio/`) | Lưu file tải lên, API kiểu S3 | `FORWARD_MINIO_PORT` (mặc định 9100) → 9000, `FORWARD_MINIO_CONSOLE_PORT` (mặc định 9101) → 9001 | Volume `sail-minio` |
+| `minio-setup` | như trên | Tạo bucket rồi thoát, `Exited (0)` là đúng | – | – |
 
 Những điểm cần nắm:
 
@@ -69,7 +74,8 @@ Những điểm cần nắm:
 - **Các container gọi nhau bằng tên service**: Laravel kết nối DB qua host `pgsql`, Redis qua `redis`, mail qua `mailpit`. Đó là lý do `DB_HOST=pgsql` chứ không phải `localhost`.
 - **Dữ liệu DB và Redis nằm trong volume**, nên `docker compose down` không mất dữ liệu; chỉ `down -v` mới xoá.
 - **Database `testing`** cho PHPUnit được script `docker/pgsql/create-testing-database.sql` tạo tự động, nhưng **chỉ ở lần khởi tạo volume đầu tiên**.
-- `depends_on` chỉ đảm bảo thứ tự bật container, không chờ Postgres sẵn sàng. Ngay sau `up` mà chạy `migrate` bị lỗi kết nối thì đợi vài giây rồi chạy lại.
+- **MinIO build từ mã nguồn** vì dự án MinIO không còn phát hành image chính thức. Lần `up` đầu tiên mất thêm vài phút, các lần sau dùng lại image đã build. Chỉ dùng cho local, không dùng image này cho môi trường thật.
+- `depends_on` của `app` chỉ đảm bảo thứ tự bật container, không chờ Postgres sẵn sàng. Ngay sau `up` mà chạy `migrate` bị lỗi kết nối thì đợi vài giây rồi chạy lại.
 
 ## Chạy dự án lần đầu
 
@@ -275,6 +281,9 @@ QUEUE_CONNECTION=database
 
 # Không có Mailpit: ghi nội dung mail ra storage/logs/laravel.log
 MAIL_MAILER=log
+
+# Không có MinIO: lưu file tải lên vào storage/app/media
+MEDIA_DISK_DRIVER=public
 
 SUPER_ADMIN_EMAIL=admin@example.com
 SUPER_ADMIN_PASSWORD=doi-mat-khau-nay
@@ -602,6 +611,34 @@ SANCTUM_TOKEN_EXPIRATION=43200        # số phút token còn hiệu lực (4320
 - `FRONTEND_URL`: `config/cors.php` chỉ cho trình duyệt từ các domain này gọi `/api/*`. Domain khác bị trình duyệt chặn. Môi trường thật phải ghi đúng `https://...` của frontend.
 - `SANCTUM_TOKEN_EXPIRATION`: token quá hạn bị từ chối (401), người dùng phải đăng nhập lại. Xem [API cần đăng nhập](#6-api-cần-đăng-nhập-sanctum).
 
+### 9. Lưu file tải lên (S3 / R2 / MinIO)
+
+Mọi file tải lên đi qua disk `media`. Đổi nhà cung cấp chỉ cần đổi các biến `MEDIA_DISK_*`, không sửa code. `.env.example` có sẵn mẫu cho MinIO (mặc định), AWS S3 và Cloudflare R2.
+
+**MinIO ở local:** `docker compose up -d` tự tạo bucket `taytrongbantay-media`. Xem file tại `http://localhost:9101`, đăng nhập bằng `taytrongbantay` / `secret-minio`. `.env` tạo từ trước thì chép khối `MEDIA_DISK_*` và `FORWARD_MINIO_*` từ `.env.example` sang.
+
+**Chuyển sang S3 hoặc R2:** thay khối MinIO trong `.env` bằng mẫu tương ứng, điền key, bucket, URL rồi chạy `php artisan config:clear`.
+
+| Biến | Ý nghĩa |
+|---|---|
+| `MEDIA_DISK_DRIVER` | `s3` cho cả S3, R2 và MinIO; `public` hoặc `local` để lưu trong `storage/app/media`. Test luôn dùng `local` |
+| `MEDIA_DISK_ENDPOINT` | Địa chỉ app gọi tới. AWS S3 để trống |
+| `MEDIA_DISK_URL` | Địa chỉ công khai (CDN) đứng trước đường dẫn file |
+| `MEDIA_DISK_TEMPORARY_URL_ENDPOINT` | Địa chỉ dùng để ký URL tạm. Chỉ cần khi trình duyệt không mở được `MEDIA_DISK_ENDPOINT`, như `minio:9000` trong Docker |
+
+**File công khai và file riêng tư:** không dùng ACL của từng file. File dưới `public/` được đọc công khai, file còn lại chỉ mở được bằng URL tạm có chữ ký.
+
+- AWS S3: bucket policy hoặc CDN chỉ mở `public/*`.
+- Cloudflare R2: gắn custom domain là **mở cả bucket**, không giới hạn được theo thư mục bằng quyền của bucket. Trước khi lưu file riêng tư trên R2 phải chặn các đường dẫn ngoài `/public/` bằng rule của Cloudflare.
+
+Trong use case, inject `App\Shared\Storage\MediaStorageInterface`:
+
+```php
+$path = MediaStorageInterface::PUBLIC_PREFIX.'avatars/'.$fileName;
+$this->media->put($path, $contents);
+$url = $this->media->url($path);
+```
+
 ## Cấu trúc dự án
 
 ```
@@ -624,6 +661,7 @@ stubs/nwidart-stubs/   Template code khi chạy module:make-*
 | `Support/Criteria/QueryCriteria` | Điều kiện truy vấn (where, sort, with, phân trang) truyền vào repository |
 | `DTO` | `BaseQueryParams`, `GenericQueryParams`: đọc query string → `QueryCriteria` |
 | `Provider` | `AppServiceProvider` |
+| `Storage/FilesystemMediaStorage` | Cài đặt `MediaStorageInterface` bằng disk `media` |
 
 ### `app/Shared`
 
@@ -633,6 +671,7 @@ stubs/nwidart-stubs/   Template code khi chạy module:make-*
 | `Command` | `BaseCommand`, `VoidCommand`, `QueryCommand` (cho use case dạng đọc): input của use case |
 | `Output` | `BaseOutput`, `VoidOutput`, `PaginationOutput` (phân trang theo trang), `CursorPaginationOutput` (phân trang theo cursor): output của use case |
 | `Security/PasswordHasher` | Hash và kiểm tra mật khẩu |
+| `Storage/MediaStorageInterface` | Lưu file tải lên, không phụ thuộc nhà cung cấp. Xem [Lưu file tải lên](#9-lưu-file-tải-lên-s3--r2--minio) |
 
 ### `app/Module/<Module>`
 
