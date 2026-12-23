@@ -60,6 +60,40 @@ return [
             'report' => false,
         ],
 
+        // File người dùng tải lên. Đổi AWS S3 / Cloudflare R2 / MinIO chỉ bằng biến MEDIA_DISK_*, không sửa code.
+        // Use case dùng qua App\Shared\Storage\MediaStorageInterface.
+        'media' => match (env('MEDIA_DISK_DRIVER', 's3')) {
+            's3' => [
+                'driver' => 's3',
+                'key' => env('MEDIA_DISK_KEY'),
+                'secret' => env('MEDIA_DISK_SECRET'),
+                'region' => env('MEDIA_DISK_REGION') ?: 'us-east-1',
+                'bucket' => env('MEDIA_DISK_BUCKET'),
+                'endpoint' => env('MEDIA_DISK_ENDPOINT') ?: null,
+                'use_path_style_endpoint' => (bool) env('MEDIA_DISK_USE_PATH_STYLE_ENDPOINT', false),
+                'url' => env('MEDIA_DISK_URL') ?: null,
+                'temporary_url_endpoint' => env('MEDIA_DISK_TEMPORARY_URL_ENDPOINT') ?: null,
+                // Mặc định SDK mới luôn gửi checksum CRC, R2 / MinIO có thể từ chối
+                'request_checksum_calculation' => 'when_required',
+                'response_checksum_validation' => 'when_required',
+                'visibility' => 'private',
+                'throw' => true,
+                'report' => false,
+            ],
+            // Không có storage S3 (test, máy không dùng Docker): lưu trong storage/, Laravel tự phục vụ file ở /media.
+            // `local` luôn cần URL có chữ ký; `public` mở được url() trực tiếp.
+            'local', 'public' => [
+                'driver' => 'local',
+                'root' => storage_path('app/media'),
+                'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/media',
+                'visibility' => env('MEDIA_DISK_DRIVER') === 'public' ? 'public' : 'private',
+                'serve' => true,
+                'throw' => true,
+                'report' => false,
+            ],
+            default => throw new InvalidArgumentException('MEDIA_DISK_DRIVER chỉ nhận: s3, local, public.'),
+        },
+
     ],
 
     /*

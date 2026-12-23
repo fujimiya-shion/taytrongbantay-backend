@@ -2,10 +2,17 @@
 
 namespace App\Core\Provider;
 
+use App\Core\Storage\FilesystemMediaStorage;
+use App\Shared\Storage\MediaStorageInterface;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** @var array<class-string, class-string> */
+    public array $bindings = [
+        MediaStorageInterface::class => FilesystemMediaStorage::class,
+    ];
+
     /**
      * Register any application services.
      *
