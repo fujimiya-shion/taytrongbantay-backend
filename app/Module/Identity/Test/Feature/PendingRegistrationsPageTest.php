@@ -15,6 +15,7 @@ use App\Shared\Security\PasswordHasher;
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -114,7 +115,7 @@ class PendingRegistrationsPageTest extends TestCase
 
         Livewire::test(PendingRegistrations::class)
             ->assertCanSeeTableRecords(['youth-'.$youth->id])
-            ->callTableAction('approve', 'youth-'.$youth->id, data: ['approve_as' => 'youth'])
+            ->callTableAction('approve', 'youth-'.$youth->id, data: ['approve_as' => 'youth', 'parental_consent' => true])
             ->assertHasNoTableActionErrors()
             ->assertNotified()
             // Bảng tải lại qua use case: dòng vừa duyệt không còn.
@@ -126,6 +127,57 @@ class PendingRegistrationsPageTest extends TestCase
             'reviewed_by' => $this->admin->id,
         ]);
         Notification::assertSentTo($youth->fresh(), RegistrationApprovedNotification::class);
+    }
+
+    // #41 AC1: thiếu đồng ý của phụ huynh thì không duyệt được và hiện lý do.
+    public function test_ac1_approving_a_minor_without_parental_consent_shows_the_reason(): void
+    {
+        $youth = $this->pendingUser(['birth_date' => now()->subYears(12)]);
+
+        Livewire::test(PendingRegistrations::class)
+            ->callTableAction('approve', 'youth-'.$youth->id, data: ['approve_as' => 'youth', 'parental_consent' => false])
+            ->assertNotified(
+                FilamentNotification::make()
+                    ->danger()
+                    ->title(__('identity::pending_registrations.actions.failed'))
+                    ->body(__('identity::registration_review.errors.parental_consent_required', ['age' => 18])),
+            );
+
+        $this->assertSame(AccountStatus::Pending, $youth->refresh()->status);
+        Notification::assertNothingSent();
+    }
+
+    public function test_parental_consent_is_only_asked_for_minors_approved_as_youth(): void
+    {
+        $minor = $this->pendingUser(['birth_date' => now()->subYears(12)]);
+        $adult = $this->pendingUser(['email' => 'adult@example.com', 'birth_date' => now()->subYears(20)]);
+
+        Livewire::test(PendingRegistrations::class)
+            ->mountTableAction('approve', 'youth-'.$minor->id)
+            ->assertFormFieldVisible('parental_consent')
+            ->setTableActionData(['approve_as' => 'mentor'])
+            ->assertFormFieldHidden('parental_consent');
+
+        Livewire::test(PendingRegistrations::class)
+            ->mountTableAction('approve', 'youth-'.$adult->id)
+            ->assertFormFieldHidden('parental_consent')
+            ->callMountedTableAction();
+
+        $this->assertSame(AccountStatus::Active, $adult->refresh()->status);
+    }
+
+    public function test_approving_a_minor_with_parental_consent_records_the_admin(): void
+    {
+        $youth = $this->pendingUser(['birth_date' => now()->subYears(12)]);
+
+        Livewire::test(PendingRegistrations::class)
+            ->callTableAction('approve', 'youth-'.$youth->id, data: ['approve_as' => 'youth', 'parental_consent' => true]);
+
+        $youth->refresh();
+        $this->assertSame(AccountStatus::Active, $youth->status);
+        $this->assertNotNull($youth->parental_consent_at);
+        $this->assertSame('admin', $youth->parental_consent_by_type);
+        $this->assertSame($this->admin->id, $youth->parental_consent_by_id);
     }
 
     public function test_approve_can_change_youth_to_mentor(): void

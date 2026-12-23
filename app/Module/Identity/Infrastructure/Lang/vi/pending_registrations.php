@@ -31,6 +31,8 @@ return [
             'heading' => 'Duyệt đăng ký của :name',
             'approve_as' => 'Duyệt với loại tài khoản',
             'approve_as_help' => 'Đổi loại thì tài khoản được chuyển sang danh sách của loại mới.',
+            'parental_consent' => 'Đã có đồng ý của phụ huynh / người giám hộ (giấy lưu tại Hội thánh)',
+            'parental_consent_help' => 'Bắt buộc với Thiếu niên dưới :age tuổi. Hệ thống lưu người xác nhận và thời điểm làm bằng chứng.',
             'submit' => 'Duyệt',
             'success' => 'Đã duyệt :name (:type)',
         ],

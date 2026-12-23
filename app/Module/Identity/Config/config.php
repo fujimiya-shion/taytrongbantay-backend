@@ -17,6 +17,12 @@ return [
         'token_name' => env('IDENTITY_LOGIN_TOKEN_NAME', 'game'),
     ],
 
+    // Đồng ý của phụ huynh khi duyệt Thiếu niên (US-02.10 #41, DEC-05 #16).
+    'parental_consent' => [
+        // Thiếu niên dưới số tuổi này (tính theo ngày sinh lúc duyệt) phải có đồng ý của phụ huynh mới duyệt được.
+        'adult_age' => (int) env('IDENTITY_ADULT_AGE', 18),
+    ],
+
     'email_verification' => [
         // Số phút link xác thực email còn hiệu lực, mặc định 24 giờ (US-02.02 #34).
         'expire_minutes' => (int) env('EMAIL_VERIFICATION_EXPIRE_MINUTES', 60 * 24),

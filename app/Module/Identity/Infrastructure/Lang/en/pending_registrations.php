@@ -31,6 +31,8 @@ return [
             'heading' => 'Approve the registration of :name',
             'approve_as' => 'Approve as account type',
             'approve_as_help' => 'Changing the type moves the account to the list of the new type.',
+            'parental_consent' => 'Parent / guardian consent is on file (paper kept at the church)',
+            'parental_consent_help' => 'Required for Youth members under :age. Your account and the time are recorded as evidence.',
             'submit' => 'Approve',
             'success' => 'Approved :name (:type)',
         ],
