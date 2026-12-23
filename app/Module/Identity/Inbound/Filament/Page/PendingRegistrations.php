@@ -19,6 +19,7 @@ use BackedEnum;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -26,6 +27,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -36,6 +38,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 
 /**
  * Màn "Đăng ký chờ duyệt" (#101, US-02.03 #35): danh sách chung Thiếu niên + ACHD đang Pending, lọc theo loại,
@@ -224,7 +227,7 @@ final class PendingRegistrations extends Page implements HasTable
                 ['name' => $record['full_name']],
             ))
             ->modalSubmitActionLabel(__('identity::pending_registrations.actions.approve.submit'))
-            ->fillForm(fn (array $record): array => ['approve_as' => $record['account_type']])
+            ->fillForm(fn (array $record): array => ['approve_as' => $record['account_type'], 'parental_consent' => false])
             ->schema([
                 Select::make('approve_as')
                     ->label(__('identity::pending_registrations.actions.approve.approve_as'))
@@ -232,7 +235,18 @@ final class PendingRegistrations extends Page implements HasTable
                     ->options(self::accountTypeOptions())
                     ->required()
                     ->selectablePlaceholder(false)
-                    ->native(false),
+                    ->native(false)
+                    ->live(),
+                // Thiếu xác nhận với Thiếu niên chưa đủ tuổi thì use case chặn và hiện lý do (#41 AC1).
+                Checkbox::make('parental_consent')
+                    ->label(__('identity::pending_registrations.actions.approve.parental_consent'))
+                    ->helperText(__('identity::pending_registrations.actions.approve.parental_consent_help', [
+                        'age' => (int) config('identity.parental_consent.adult_age'),
+                    ]))
+                    ->visible(fn (Get $get, array $record): bool => $get('approve_as') === AccountType::Youth->value
+                        && ApproveRegistrationUseCase::needsParentalConsent(
+                            $record['birth_date'] === null ? null : Carbon::parse($record['birth_date']),
+                        )),
             ])
             ->action(function (array $record, array $data, ApproveRegistrationUseCase $useCase): void {
                 $approveAs = AccountType::from($data['approve_as']);
@@ -243,6 +257,7 @@ final class PendingRegistrations extends Page implements HasTable
                         accountId: (int) $record['account_id'],
                         approveAs: $approveAs,
                         reviewedBy: self::adminId(),
+                        parentalConsentConfirmed: (bool) ($data['parental_consent'] ?? false),
                     )),
                     __('identity::pending_registrations.actions.approve.success', [
                         'name' => $record['full_name'],

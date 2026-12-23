@@ -36,5 +36,7 @@ return [
         'reason_field_required' => 'Vui lòng nhập lý do.',
         'email_conflict' => 'Đã có tài khoản :type dùng email này',
         'email_conflict_field' => 'Email này đã được dùng cho một tài khoản :type.',
+        'parental_consent_required' => 'Thiếu niên dưới :age tuổi cần xác nhận có đồng ý của phụ huynh trước khi duyệt',
+        'parental_consent_field_required' => 'Hãy xác nhận phụ huynh / người giám hộ đã đồng ý.',
     ],
 ];

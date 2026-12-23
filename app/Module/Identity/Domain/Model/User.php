@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Identity\Domain\Model;
 
 use App\Module\Identity\Domain\Enum\AccountStatus;
+use App\Module\Identity\Domain\Enum\ParentalConsentMethod;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -29,6 +30,10 @@ use Laravel\Sanctum\HasApiTokens;
     'reviewed_at',
     'reviewed_by',
     'rejection_reason',
+    'parental_consent_at',
+    'parental_consent_method',
+    'parental_consent_by_type',
+    'parental_consent_by_id',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -49,6 +54,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'status' => AccountStatus::class,
             'reviewed_at' => 'datetime',
+            'parental_consent_at' => 'datetime',
+            'parental_consent_method' => ParentalConsentMethod::class,
         ];
     }
 }

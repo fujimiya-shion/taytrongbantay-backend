@@ -36,5 +36,7 @@ return [
         'reason_field_required' => 'The reason field is required.',
         'email_conflict' => 'A :type account with this email already exists',
         'email_conflict_field' => 'This email is already used by a :type account.',
+        'parental_consent_required' => 'Youth members under :age need confirmed parental consent before approval',
+        'parental_consent_field_required' => 'Confirm that the parent / guardian has given consent.',
     ],
 ];

@@ -291,9 +291,10 @@ class ApproveRegistrationTest extends TestCase
         int $accountId,
         ?AccountType $approveAs = null,
         ?int $reviewedBy = null,
+        bool $parentalConsentConfirmed = true,
     ): ApproveRegistrationOutput {
         return app(ApproveRegistrationUseCase::class)->execute(
-            new ApproveRegistrationCommand($accountType, $accountId, $approveAs, $reviewedBy),
+            new ApproveRegistrationCommand($accountType, $accountId, $approveAs, $reviewedBy, $parentalConsentConfirmed),
         );
     }
 
