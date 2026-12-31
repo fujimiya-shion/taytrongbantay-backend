@@ -1,0 +1,6 @@
+source_ref,name,level,parent_source_ref,province,ward
+MAU-003,Điểm nhóm Mẫu Ba,Điểm nhóm,MAU-001,Tỉnh Mẫu A,Xã Mẫu 2
+MAU-001,Chi hội Mẫu Một,Chi hội,,Tỉnh Mẫu A,Phường Mẫu 1
+MAU-002,Hội nhánh Mẫu Hai,Hội nhánh,MAU-001,Tỉnh Mẫu A,Phường Mẫu 1
+MAU-004,Chi hội Mẫu Bốn,chi_hoi,,Tỉnh Mẫu B,
+MAU-005,Điểm nhóm Mẫu Năm,diem_nhom,,Tỉnh Mẫu B,Xã Mẫu 5

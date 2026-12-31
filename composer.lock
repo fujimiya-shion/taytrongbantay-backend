@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "28f33f06acfe844727d2d5a5d4a4c5e2",
+    "content-hash": "d2fb2557dd5ccd4d61a29a866a23897c",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -4867,16 +4867,16 @@
         },
         {
             "name": "openspout/openspout",
-            "version": "v4.33.0",
+            "version": "v4.33.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/openspout/openspout.git",
-                "reference": "8ddddbb3ece300a84bb13205e40686b78c39fde7"
+                "reference": "f83e2a48257434caf73d61dfb84c92dd5f6ef62f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/openspout/openspout/zipball/8ddddbb3ece300a84bb13205e40686b78c39fde7",
-                "reference": "8ddddbb3ece300a84bb13205e40686b78c39fde7",
+                "url": "https://api.github.com/repos/openspout/openspout/zipball/f83e2a48257434caf73d61dfb84c92dd5f6ef62f",
+                "reference": "f83e2a48257434caf73d61dfb84c92dd5f6ef62f",
                 "shasum": ""
             },
             "require": {
@@ -4944,7 +4944,7 @@
             ],
             "support": {
                 "issues": "https://github.com/openspout/openspout/issues",
-                "source": "https://github.com/openspout/openspout/tree/v4.33.0"
+                "source": "https://github.com/openspout/openspout/tree/v4.33.2"
             },
             "funding": [
                 {
@@ -4956,8 +4956,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-19T13:20:45+00:00",
-            "published-time": "2026-11-19T13:21:34+00:00"
+            "time": "2026-12-29T20:16:41+00:00",
+            "published-time": "2026-12-29T20:17:47+00:00"
         },
         {
             "name": "paragonie/constant_time_encoding",
