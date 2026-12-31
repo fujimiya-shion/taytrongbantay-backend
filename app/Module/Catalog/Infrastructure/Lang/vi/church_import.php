@@ -11,6 +11,18 @@ return [
         'error' => 'Lỗi',
     ],
 
+    'page' => [
+        'title' => 'Import Hội thánh',
+        'upload' => 'Tải file lên',
+        'file' => 'File danh sách Hội thánh',
+        'file_help' => 'File .csv (UTF-8) hoặc .xlsx, tối đa 5 MB. Hội thánh đã có trong hệ thống sẽ được cập nhật theo file.',
+        'queued' => 'Đã nhận file, đang import.',
+        'processing' => 'Đang import, trang sẽ tự cập nhật khi xong.',
+        'failed' => 'Import thất bại, chưa có dữ liệu nào được ghi. Hãy thử tải file lên lại.',
+        'empty' => 'Chưa có lần import nào',
+        'no_invalid_rows' => 'Không có dòng lỗi',
+    ],
+
     'file' => [
         'unreadable' => 'Không đọc được file.',
         'unsupported_type' => 'Chỉ hỗ trợ file .csv hoặc .xlsx.',

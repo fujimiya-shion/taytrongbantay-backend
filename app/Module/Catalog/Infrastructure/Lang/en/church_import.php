@@ -11,6 +11,18 @@ return [
         'error' => 'Error',
     ],
 
+    'page' => [
+        'title' => 'Import churches',
+        'upload' => 'Upload file',
+        'file' => 'Church list file',
+        'file_help' => 'A .csv (UTF-8) or .xlsx file, up to 5 MB. Churches already in the system are updated from the file.',
+        'queued' => 'File received, the import is running.',
+        'processing' => 'Importing, this page updates when it is done.',
+        'failed' => 'The import failed and nothing was saved. Please upload the file again.',
+        'empty' => 'No import yet',
+        'no_invalid_rows' => 'No invalid rows',
+    ],
+
     'file' => [
         'unreadable' => 'The file could not be read.',
         'unsupported_type' => 'Only .csv and .xlsx files are supported.',

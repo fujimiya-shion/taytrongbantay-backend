@@ -6,6 +6,7 @@ declare(strict_types=1);
 return [
     'groups' => [
         'accounts' => 'Tài khoản',
+        'catalog' => 'Danh mục',
         'access_control' => 'Role & Permission',
     ],
 ];

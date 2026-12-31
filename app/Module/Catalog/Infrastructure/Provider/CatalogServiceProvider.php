@@ -6,8 +6,10 @@ namespace App\Module\Catalog\Infrastructure\Provider;
 
 use App\Module\Catalog\Domain\Port\Out\File\ChurchFileReaderInterface;
 use App\Module\Catalog\Domain\Port\Out\Persistence\ChurchRepositoryInterface;
+use App\Module\Catalog\Domain\Port\Out\Queue\ChurchImportQueueInterface;
 use App\Module\Catalog\Inbound\Console\ImportChurchesFromFile;
 use App\Module\Catalog\Infrastructure\File\SpreadsheetChurchFileReader;
+use App\Module\Catalog\Infrastructure\Messaging\ChurchImportQueue;
 use App\Module\Catalog\Infrastructure\Persistence\Implementation\ChurchRepository;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -19,6 +21,7 @@ class CatalogServiceProvider extends ModuleServiceProvider
     public array $bindings = [
         ChurchRepositoryInterface::class => ChurchRepository::class,
         ChurchFileReaderInterface::class => SpreadsheetChurchFileReader::class,
+        ChurchImportQueueInterface::class => ChurchImportQueue::class,
     ];
 
     /**

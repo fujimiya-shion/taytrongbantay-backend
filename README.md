@@ -659,6 +659,14 @@ Nhận file `.csv` (UTF-8, phân cách bằng `,` hoặc `;`) hoặc `.xlsx` (ch
 - Dòng lỗi được liệt kê kèm số dòng, các dòng hợp lệ vẫn được import.
 - Import lại sẽ ghi đè tên, cấp, chi hội cha, tỉnh, phường/xã theo file; không đổi trạng thái ẩn/hiện và không đụng tới Hội thánh không có trong file.
 
+Admin import trên màn **Import Hội thánh** (`/${ADMIN_PATH}/import-churches`, mặc định `/admin/import-churches`). File được import trong queue nên phải có worker đang chạy:
+
+```bash
+docker compose exec -u sail app php artisan queue:work
+```
+
+Màn này chỉ giữ kết quả của lần import gần nhất, trong 7 ngày. Permission `View:ImportChurches` sinh khi chạy `db:seed`; role `admin` đã có từ trước thì super_admin tự cấp trong màn Roles.
+
 ## Cấu trúc dự án
 
 ```
