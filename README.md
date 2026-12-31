@@ -439,7 +439,7 @@ Seeder đọc hai biến này qua `config('admin.account.email')` / `config('adm
 docker compose exec -u sail app php artisan db:seed
 ```
 
-Chỉ một lệnh này là đủ. `DatabaseSeeder` gọi `AdminDatabaseSeeder` (`app/Module/Admin/Infrastructure/Seeder/`), seeder tự làm hết:
+Chỉ một lệnh này là đủ (lệnh này cũng tạo danh mục 4 game qua `GameDatabaseSeeder`; chạy lại không ghi đè cấu hình mặc định đã sửa). `DatabaseSeeder` gọi `AdminDatabaseSeeder` (`app/Module/Admin/Infrastructure/Seeder/`), seeder tự làm hết:
 
 1. Kiểm tra `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`: trống thì dừng với `EmailOrPasswordEmptyException`.
 2. Tìm admin theo email: chưa có thì tạo, có rồi thì cập nhật mật khẩu và tên. Mật khẩu được model tự hash (cast `hashed`).
