@@ -42,6 +42,7 @@ class FilamentAdminPanelProvider extends PanelProvider
             ->discoverResources(in: module_path('Admin', 'Inbound/Filament/Resource'), for: 'App\Module\Admin\Inbound\Filament\Resource')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             // Màn Filament của từng module nằm trong Inbound/Filament của module đó.
+            ->discoverResources(in: module_path('Game', 'Inbound/Filament/Resource'), for: 'App\Module\Game\Inbound\Filament\Resource')
             ->discoverPages(in: app_path('Module/Identity/Inbound/Filament/Page'), for: 'App\Module\Identity\Inbound\Filament\Page')
             ->pages([
                 Dashboard::class,
@@ -49,6 +50,7 @@ class FilamentAdminPanelProvider extends PanelProvider
             // Thứ tự nhóm menu; nhóm phân quyền luôn ở cuối.
             ->navigationGroups([
                 NavigationGroup::make(fn (): string => __('admin::navigation.groups.accounts')),
+                NavigationGroup::make(fn (): string => __('admin::navigation.groups.catalog')),
                 NavigationGroup::make(fn (): string => __('admin::navigation.groups.access_control')),
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
