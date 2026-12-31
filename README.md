@@ -639,6 +639,34 @@ $this->media->put($path, $contents);
 $url = $this->media->url($path);
 ```
 
+## Import danh sách Hội thánh
+
+```bash
+docker compose exec -u sail app php artisan catalog:import-churches <đường-dẫn-file>
+```
+
+Nhận file `.csv` (UTF-8, phân cách bằng `,` hoặc `;`) hoặc `.xlsx` (chỉ đọc sheet đầu tiên). Dòng 1 là tên cột, thứ tự cột tuỳ ý, cột thừa bị bỏ qua. File mẫu: `app/Module/Catalog/Test/Fixture/churches_sample.csv`.
+
+| Cột | Bắt buộc có giá trị | Ghi chú |
+|---|---|---|
+| `source_ref` | Có | Mã trong nguồn, không trùng. Dùng để đối chiếu khi import lại |
+| `name` | Có | |
+| `level` | Có | `chi_hoi`, `hoi_nhanh`, `diem_nhom` (hoặc "Chi hội", "Hội nhánh", "Điểm nhóm") |
+| `parent_source_ref` | Không | `source_ref` của chi hội cha; để trống với chi hội |
+| `province` | Có | Tỉnh/thành |
+| `ward` | Không | Phường/xã |
+
+- Dòng lỗi được liệt kê kèm số dòng, các dòng hợp lệ vẫn được import.
+- Import lại sẽ ghi đè tên, cấp, chi hội cha, tỉnh, phường/xã theo file; không đổi trạng thái ẩn/hiện và không đụng tới Hội thánh không có trong file.
+
+Admin import trên màn **Import Hội thánh** (`/${ADMIN_PATH}/import-churches`, mặc định `/admin/import-churches`). File được import trong queue nên phải có worker đang chạy:
+
+```bash
+docker compose exec -u sail app php artisan queue:work
+```
+
+Màn này chỉ giữ kết quả của lần import gần nhất, trong 7 ngày. Permission `View:ImportChurches` sinh khi chạy `db:seed`; role `admin` đã có từ trước thì super_admin tự cấp trong màn Roles.
+
 ## Cấu trúc dự án
 
 ```
