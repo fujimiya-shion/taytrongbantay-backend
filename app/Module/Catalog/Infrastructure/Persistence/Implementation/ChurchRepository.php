@@ -23,4 +23,15 @@ final class ChurchRepository extends BasePersistenceRepository implements Church
             $this->query()->upsert($chunk, ['source_ref'], ['name', 'level', 'parent_id', 'province', 'ward']);
         }
     }
+
+    public function provincesOfActiveChurches(): array
+    {
+        return $this->query()
+            ->where('is_active', true)
+            ->distinct()
+            ->orderBy('province')
+            ->pluck('province')
+            ->values()
+            ->all();
+    }
 }
