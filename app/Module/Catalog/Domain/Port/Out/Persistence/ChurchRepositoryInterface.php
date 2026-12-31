@@ -15,4 +15,11 @@ interface ChurchRepositoryInterface extends ReadRepositoryInterface, WriteReposi
      * @param  list<array{source_ref: string, name: string, level: string, parent_id: ?int, province: string, ward: ?string}>  $rows
      */
     public function upsertBySourceRef(array $rows): void;
+
+    /**
+     * Tỉnh/Thành có ít nhất một Hội thánh đang hiển thị, sắp theo tên.
+     *
+     * @return list<string>
+     */
+    public function provincesOfActiveChurches(): array;
 }
