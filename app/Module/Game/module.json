@@ -1,0 +1,11 @@
+{
+    "name": "Game",
+    "alias": "game",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "App\\Module\\Game\\Infrastructure\\Provider\\GameServiceProvider"
+    ],
+    "files": []
+}
