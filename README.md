@@ -665,7 +665,9 @@ Admin import trên màn **Import Hội thánh** (`/${ADMIN_PATH}/import-churches
 docker compose exec -u sail app php artisan queue:work
 ```
 
-Màn này chỉ giữ kết quả của lần import gần nhất, trong 7 ngày. Permission `View:ImportChurches` sinh khi chạy `db:seed`; role `admin` đã có từ trước thì super_admin tự cấp trong màn Roles.
+Thêm, sửa, ẩn từng Hội thánh trên màn **Hội thánh** (`/${ADMIN_PATH}/churches`). Hội thánh chỉ ẩn, không xoá; Hội thánh Admin tự thêm không có `source_ref` nên import lại không đụng tới.
+
+Màn import chỉ giữ kết quả của lần import gần nhất, trong 7 ngày. Permission `View:ImportChurches` sinh khi chạy `db:seed`; role `admin` đã có từ trước thì super_admin tự cấp trong màn Roles.
 
 ## Cấu trúc dự án
 

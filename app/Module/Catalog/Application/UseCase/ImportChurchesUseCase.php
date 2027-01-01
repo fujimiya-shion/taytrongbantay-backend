@@ -24,7 +24,8 @@ final class ImportChurchesUseCase implements UseCase
 {
     private const array REQUIRED_COLUMNS = ['source_ref', 'name', 'level', 'province'];
 
-    private const array MAX_LENGTHS = ['source_ref' => 100, 'name' => 255, 'province' => 100, 'ward' => 100];
+    /** Theo độ dài cột của bảng churches; form của ChurchResource dùng chung. */
+    public const array MAX_LENGTHS = ['source_ref' => 100, 'name' => 255, 'province' => 100, 'ward' => 100];
 
     public function __construct(
         private readonly ChurchFileReaderInterface $reader,

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\Catalog\Infrastructure\Provider;
 
+use App\Module\Catalog\Application\Policy\ChurchPolicy;
+use App\Module\Catalog\Domain\Model\Church;
 use App\Module\Catalog\Domain\Port\Out\File\ChurchFileReaderInterface;
 use App\Module\Catalog\Domain\Port\Out\Persistence\ChurchRepositoryInterface;
 use App\Module\Catalog\Domain\Port\Out\Queue\ChurchImportQueueInterface;
@@ -11,6 +13,7 @@ use App\Module\Catalog\Inbound\Console\ImportChurchesFromFile;
 use App\Module\Catalog\Infrastructure\File\SpreadsheetChurchFileReader;
 use App\Module\Catalog\Infrastructure\Messaging\ChurchImportQueue;
 use App\Module\Catalog\Infrastructure\Persistence\Implementation\ChurchRepository;
+use Illuminate\Support\Facades\Gate;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class CatalogServiceProvider extends ModuleServiceProvider
@@ -51,4 +54,11 @@ class CatalogServiceProvider extends ModuleServiceProvider
     protected array $providers = [
         RouteServiceProvider::class,
     ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(Church::class, ChurchPolicy::class);
+    }
 }
