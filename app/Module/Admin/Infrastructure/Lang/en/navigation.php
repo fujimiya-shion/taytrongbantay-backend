@@ -6,6 +6,7 @@ declare(strict_types=1);
 return [
     'groups' => [
         'accounts' => 'Accounts',
+        'catalog' => 'Catalog',
         'access_control' => 'Role & Permission',
     ],
 ];

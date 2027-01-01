@@ -40,15 +40,18 @@ class FilamentAdminPanelProvider extends PanelProvider
             ])
             // Resource Filament nằm trong module (Inbound/Filament/Resource), không dùng app/Filament.
             ->discoverResources(in: module_path('Admin', 'Inbound/Filament/Resource'), for: 'App\Module\Admin\Inbound\Filament\Resource')
+            ->discoverResources(in: module_path('Catalog', 'Inbound/Filament/Resource'), for: 'App\Module\Catalog\Inbound\Filament\Resource')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             // Màn Filament của từng module nằm trong Inbound/Filament của module đó.
             ->discoverPages(in: app_path('Module/Identity/Inbound/Filament/Page'), for: 'App\Module\Identity\Inbound\Filament\Page')
+            ->discoverPages(in: app_path('Module/Catalog/Inbound/Filament/Page'), for: 'App\Module\Catalog\Inbound\Filament\Page')
             ->pages([
                 Dashboard::class,
             ])
             // Thứ tự nhóm menu; nhóm phân quyền luôn ở cuối.
             ->navigationGroups([
                 NavigationGroup::make(fn (): string => __('admin::navigation.groups.accounts')),
+                NavigationGroup::make(fn (): string => __('admin::navigation.groups.catalog')),
                 NavigationGroup::make(fn (): string => __('admin::navigation.groups.access_control')),
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
